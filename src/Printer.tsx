@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Tearable } from './Tearable'
-import { play } from './sound'
 import { characters } from './characters'
 import { duration, total, type Day } from './samples'
 
@@ -53,7 +52,6 @@ export function Printer({ day, onTear }: { day: Day; onTear: () => void }) {
   const [count, setCount] = useState(startingTabs)
   const surprise = count === fullBar
   function add() {
-    play('click')
     setCount(surprise ? startingTabs : count + 1)
   }
   const person = characters[day.id]

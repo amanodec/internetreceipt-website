@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Icon } from './Icons'
 import { duration } from './samples'
-import { play } from './sound'
 
 const rhythm = [154, 180, 142, 246, 176, 96, 128]
 const regulars = [
@@ -49,7 +48,6 @@ function WeekInk({ page }: { page: number }) {
 export default function Wrapped() {
   const [page, setPage] = useState(0)
   function turn(direction: number) {
-    play('click')
     setPage((previous) => Math.max(0, previous + direction) % titles.length)
   }
   useEffect(() => {

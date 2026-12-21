@@ -1,53 +1,45 @@
-// A short, locally synthesized foley track. No audio device is opened until opt-in.
+// Only called from interaction handlers. Audio is optional on restricted devices.
 let audio: AudioContext | undefined
 
-export function toggleSound() {
-  if (audio) {
-    void audio.close()
-    audio = undefined
-    return false
+export function prepareAudio() {
+  if (!window.AudioContext) return
+  try {
+    audio ??= new AudioContext({ latencyHint: 'interactive' })
+    if (audio.state === 'suspended') void audio.resume().catch(() => {})
+    return audio
+  } catch {
+    // Keep the demo usable when the browser cannot open an audio device.
   }
-  if (!window.AudioContext) return false
-  audio = new AudioContext()
-  play('click')
-  return true
 }
 
-export function play(effect: 'print' | 'tear' | 'click' | 'stamp') {
-  const ctx = audio
-  if (!ctx) return
-  if (ctx.state === 'suspended') void ctx.resume()
-  const duration = { print: 1.48, tear: 0.245, click: 0.065, stamp: 0.125 }[effect]
-  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate)
-  const samples = buffer.getChannelData(0)
-  const tau = 2 * Math.PI
-  let noise = 0
-  for (let i = 0; i < samples.length; i++) {
-    const t = i / ctx.sampleRate
-    const raw = Math.random() * 2 - 1
-    noise += 0.32 * (raw - noise)
-    let value = 0
-    if (effect === 'print') {
-      // Three short runs of the feed motor, with a soft ratchet at each stop.
-      const phase = (t - 0.32) % 0.39
-      if (phase > 0 && phase < 0.32) {
-        const speed = Math.min(1, phase * 32, (0.32 - phase) * 17)
-        const gear = Math.sin(tau * (360 * phase - 135 * phase ** 2))
-        value = speed * (0.12 * gear + 0.45 * noise) * (0.7 + 0.3 * Math.cos(phase * tau * 47))
-      }
-    } else if (effect === 'tear') {
-      const tooth = (t * (55 + 115 * t)) % 1
-      value = (0.55 * noise + 0.32 * raw) * (1 - tooth) * Math.sin((Math.PI * t) / duration)
-    } else {
-      const stamp = effect === 'stamp'
-      value =
-        (0.6 * noise + 0.32 * Math.sin(tau * (stamp ? 105 : 840) * t)) *
-        Math.exp(-t * (stamp ? 39 : 105))
-    }
-    samples[i] = value * 0.32
-  }
+function start(ctx: AudioContext, buffer: AudioBuffer) {
   const source = ctx.createBufferSource()
   source.buffer = buffer
   source.connect(ctx.destination)
   source.start()
+}
+
+// A pull breaks about 25 perforations. Group the ones crossed in a single
+// pointer event into one short burst so fast drags never build a playback queue.
+export function rip(teeth?: number) {
+  const dragging = teeth !== undefined
+  const ctx = dragging ? audio : prepareAudio()
+  if (!ctx || (dragging && ctx.state !== 'running')) return
+  const count = teeth ?? 25
+  const spacing = dragging ? Math.min(0.007, 0.024 / count) : 0.005
+  const duration = (count - 1) * spacing + 0.032
+  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate)
+  const samples = buffer.getChannelData(0)
+  let body = 0
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / ctx.sampleRate
+    const age = t - Math.min(count - 1, Math.floor(t / spacing)) * spacing
+    const noise = Math.random() * 2 - 1
+    body += 0.36 * (noise - body)
+    // A sharp fibre snap followed by a softer paper rustle.
+    const snap = noise * Math.exp(-age * 800)
+    const rustle = body * Math.exp(-age * 155)
+    samples[i] = (0.085 * snap + 0.2 * rustle) * Math.min(1, t * 2000)
+  }
+  start(ctx, buffer)
 }

@@ -1,6 +1,5 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { characters } from './characters'
-import { play, toggleSound } from './sound'
 import { days } from './samples'
 import { Privacy, Support } from './Pages'
 import { Printer, Line } from './Printer'
@@ -59,23 +58,6 @@ function Modal({ children, close }: { children: ReactNode; close: () => void }) 
   )
 }
 
-function SoundSwitch() {
-  const [enabled, setEnabled] = useState(false)
-  return (
-    <button
-      className="sound-switch"
-      type="button"
-      aria-pressed={enabled}
-      aria-label="Sound effects"
-      title={enabled ? 'Mute sound effects' : 'Enable sound effects'}
-      onClick={() => setEnabled(toggleSound())}
-    >
-      <Icon name={enabled ? 'sound' : 'muted'} size={18} />
-      <span>Sound {enabled ? 'on' : 'off'}</span>
-    </button>
-  )
-}
-
 // Start with the Night Owl while keeping the printer's sample order.
 const gallery = [...days.slice(1), days[0]]
 
@@ -83,7 +65,6 @@ function Personalities() {
   const [index, setIndex] = useState(0)
   const start = useRef({ x: 0, y: 0 })
   function turn(amount: number) {
-    play('click')
     setIndex((i) => (i + amount + gallery.length) % gallery.length)
   }
   return (
@@ -103,25 +84,13 @@ function Personalities() {
       }}
     >
       <div className="wrap duo">
-        <div>
+        <div className="personality-intro">
           <h2>
             Who are you
             <br />
             online?
           </h2>
           <p>Lots of tabs? Late nights? Meet eight personalities inspired by the way you browse.</p>
-          <div className="flex items-center gap-5">
-            <button className="round" aria-label="Previous personality" onClick={() => turn(-1)}>
-              <Icon name="back" size={24} />
-            </button>
-            <span className="font-mono" aria-live="polite" aria-atomic="true">
-              <span className="sr-only">{characters[gallery[index].id].title} · </span>0{index + 1}{' '}
-              / 08
-            </span>
-            <button className="round" aria-label="Next personality" onClick={() => turn(1)}>
-              <Icon name="next" size={24} />
-            </button>
-          </div>
         </div>
         <div className="portrait">
           {gallery.map(({ id, quote, evidence }, i) => (
@@ -137,6 +106,18 @@ function Personalities() {
               <small>Sample day · {evidence}</small>
             </div>
           ))}
+        </div>
+        <div className="personality-controls flex items-center gap-5">
+          <button className="round" aria-label="Previous personality" onClick={() => turn(-1)}>
+            <Icon name="back" size={24} />
+          </button>
+          <span className="font-mono" aria-live="polite" aria-atomic="true">
+            <span className="sr-only">{characters[gallery[index].id].title} · </span>0{index + 1}{' '}
+            / 08
+          </span>
+          <button className="round" aria-label="Next personality" onClick={() => turn(1)}>
+            <Icon name="next" size={24} />
+          </button>
         </div>
       </div>
     </section>
@@ -185,7 +166,6 @@ function Home({
           <div className="promise">
             <Icon name="lock" size={16} />
             Free. Works offline. No account.
-            <SoundSwitch />
           </div>
           <span className="sr-only" role="status">
             {day.quote} {characters[day.id].title}. {day.evidence}
@@ -280,10 +260,7 @@ export function App({ path }: { path: string }) {
         <Home
           open={setPanel}
           index={index}
-          advance={() => {
-            play('print')
-            setIndex((i) => (i + 1) % days.length)
-          }}
+          advance={() => setIndex((i) => (i + 1) % days.length)}
         />
       ) : path === '/privacy' ? (
         <Privacy />

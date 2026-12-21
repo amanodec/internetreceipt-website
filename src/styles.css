@@ -291,7 +291,22 @@ h2 {
   margin-block: 24px;
   max-width: 21em;
 }
+.personalities .duo {
+  grid-template-areas:
+    '. portrait'
+    'intro portrait'
+    'controls portrait'
+    '. portrait';
+  grid-template-rows: 1fr auto auto 1fr;
+}
+.personality-intro {
+  grid-area: intro;
+}
+.personality-controls {
+  grid-area: controls;
+}
 .portrait {
+  grid-area: portrait;
   display: grid;
   grid-template-rows: repeat(5, auto);
   text-align: center;
@@ -542,6 +557,17 @@ details[open] summary:after {
   .duo {
     gap: 34px;
   }
+  .personalities .duo {
+    grid-template-areas:
+      'intro'
+      'portrait'
+      'controls';
+    grid-template-rows: auto;
+    gap: 26px;
+  }
+  .personality-intro p {
+    margin-bottom: 0;
+  }
   .final {
     text-align: center;
   }
@@ -698,42 +724,5 @@ details[open] summary:after {
   }
   .document li {
     break-inside: avoid;
-  }
-}
-
-.sound-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding-inline: 12px;
-  min-height: 44px;
-  position: relative;
-  margin-block: -12px;
-}
-.sound-switch:before {
-  content: '';
-  position: absolute;
-  left: 0;
-  height: 14px;
-  border-left: 1px solid #17171750;
-}
-.sound-switch[aria-pressed='true'],
-.sound-switch:hover {
-  color: var(--ink);
-}
-.sound-switch[aria-pressed='true'] svg {
-  background: var(--lime);
-  border-radius: 2px;
-}
-@media (max-width: 460px), (min-width: 851px) and (max-width: 925px) {
-  .sound-switch span {
-    display: none;
-  }
-  .sound-switch {
-    padding-inline: 9px;
-    min-width: 39px;
-  }
-  .promise {
-    gap: 5px;
   }
 }

@@ -1,7 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { type Day } from './samples'
 import { formats, renderSample, stocks, type Format, type Stock } from './print'
-import { play } from './sound'
 import { Icon } from './Icons'
 
 type Proof = Awaited<ReturnType<typeof renderSample>> & {
@@ -220,10 +219,7 @@ export default function Editor({ day, torn }: { day: Day; torn: boolean }) {
             className="button primary"
             href={proof.url}
             download="InternetReceipt-fictional-sample.png"
-            onClick={() => {
-              play('stamp')
-              setStamp((n) => n + 1)
-            }}
+            onClick={() => setStamp((n) => n + 1)}
           >
             <Icon name="download" />
             Save sample PNG

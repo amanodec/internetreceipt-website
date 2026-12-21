@@ -194,12 +194,12 @@ dialog[open] {
   padding: 24px 0;
   container-type: inline-size;
 }
-.fade-upk {
+.week-ink {
   position: absolute;
   inset: 24px 0;
   overflow: hidden;
 }
-.fade-upk i {
+.week-ink i {
   position: absolute;
   display: block;
   background: var(--ink);
@@ -209,7 +209,7 @@ dialog[open] {
   transition-duration: 0.49s;
   transition-timing-function: cubic-bezier(0.25, 0.74, 0.24, 1);
 }
-.scene-2 .fade-upk {
+.scene-2 .week-ink {
   mask: linear-gradient(to right, black 0 22%, transparent 22% 78%, black 78% 100%);
 }
 .week-content {

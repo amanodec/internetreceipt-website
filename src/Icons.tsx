@@ -1,16 +1,4 @@
 const icons = {
-  sound: (
-    <>
-      <path d="M3 9h4l5-4v14l-5-4H3z" />
-      <path d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
-    </>
-  ),
-  muted: (
-    <>
-      <path d="M3 9h4l5-4v14l-5-4H3z" />
-      <path d="m16 10 5 5m0-5-5 5" />
-    </>
-  ),
   print: (
     <>
       <path d="M6 8V3h12v5M6 17H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />

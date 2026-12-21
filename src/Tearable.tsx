@@ -1,7 +1,15 @@
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react'
-import { play } from './sound'
+import { prepareAudio, rip } from './sound'
 
-type Pull = { id: number; x: number; y: number; travel: number; moved: boolean; progress: number }
+type Pull = {
+  id: number
+  x: number
+  y: number
+  travel: number
+  moved: boolean
+  progress: number
+  torn: number
+}
 
 export function Tearable({ children, onTear }: { children: ReactNode; onTear: () => void }) {
   const feed = useRef<HTMLDivElement>(null)
@@ -12,6 +20,7 @@ export function Tearable({ children, onTear }: { children: ReactNode; onTear: ()
   function begin(e: PointerEvent<HTMLButtonElement>) {
     if (!e.isPrimary || e.button !== 0 || timer.current !== undefined) return
     e.currentTarget.setPointerCapture(e.pointerId)
+    prepareAudio()
     pull.current = {
       id: e.pointerId,
       x: e.clientX,
@@ -19,6 +28,7 @@ export function Tearable({ children, onTear }: { children: ReactNode; onTear: ()
       travel: Math.min(96, feed.current!.clientWidth * 0.19),
       moved: false,
       progress: 0,
+      torn: 0,
     }
     feed.current!.dataset.handled = 'true'
     feed.current!.dataset.state = 'pulling'
@@ -32,6 +42,12 @@ export function Tearable({ children, onTear }: { children: ReactNode; onTear: ()
     if (Math.hypot(dx, dy) > 5) p.moved = true
     p.progress = Math.min(1, Math.max(0, dy + Math.abs(dx) * 0.45) / p.travel)
     feed.current!.style.setProperty('--pull', String(p.progress))
+    // Let the sheet flex backwards without tearing the same edge twice.
+    const teeth = Math.floor(p.progress * 25)
+    if (p.moved && teeth > p.torn) {
+      rip(teeth - p.torn)
+      p.torn = teeth
+    }
   }
 
   function reset() {
@@ -42,7 +58,6 @@ export function Tearable({ children, onTear }: { children: ReactNode; onTear: ()
 
   function tear() {
     if (timer.current !== undefined) return
-    play('tear')
     feed.current!.dataset.handled = 'true'
     feed.current!.dataset.state = 'torn'
     feed.current!.style.setProperty('--pull', '1')
@@ -84,7 +99,9 @@ export function Tearable({ children, onTear }: { children: ReactNode; onTear: ()
             else reset()
           }}
           onClick={(e) => {
-            if (!suppressClick.current || e.detail === 0) tear()
+            if (timer.current !== undefined || (suppressClick.current && e.detail !== 0)) return
+            rip()
+            tear()
           }}
         >
           <svg viewBox="0 0 20 22" width="16" height="18" aria-hidden="true">
