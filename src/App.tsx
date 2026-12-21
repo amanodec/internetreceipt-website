@@ -35,7 +35,7 @@ function Modal({ children, close }: { children: ReactNode; close: () => void }) 
       }}
       aria-labelledby="modal-title"
     >
-      <div className="modal-inner">
+      <div className="modal-inner" tabIndex={-1} autoFocus>
         <button
           type="button"
           className="round close"

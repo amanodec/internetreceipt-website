@@ -1,9 +1,16 @@
 import policy from './policy.html?raw'
 
+const contactEmail = 'amansharmaofficial27@gmail.com'
+
 export function Privacy() {
   return (
     <main id="main" className="document">
       <h1>Privacy policy</h1>
+      <p>
+        Effective <time dateTime="2026-12-21">21 December 2026</time>
+        <br />
+        Published by Aman Sharma
+      </p>
       <div dangerouslySetInnerHTML={{ __html: policy }} />
       <p>
         Review <strong>Settings → Data &amp; privacy</strong> at any time to manage retention,
@@ -13,6 +20,13 @@ export function Privacy() {
         These details describe the InternetReceipt extension. This website is hosted on Cloudflare
         Pages. It uses fictional samples and has no analytics or access to your browsing activity.
       </aside>
+      <section>
+        <h2>Privacy questions</h2>
+        <p>
+          Contact Aman Sharma at{' '}
+          <a className="break-words" href={'mailto:' + contactEmail}>{contactEmail}</a>.
+        </p>
+      </section>
     </main>
   )
 }
@@ -97,6 +111,14 @@ export function Support() {
           ))}
         </section>
       ))}
+      <section>
+        <h2>Get in touch</h2>
+        <p>
+          Email Aman Sharma at{' '}
+          <a className="break-words" href={'mailto:' + contactEmail}>{contactEmail}</a>
+          {' '}for help with InternetReceipt.
+        </p>
+      </section>
       <aside>
         For the full details on storage, permissions and sharing, read our{' '}
         <a href="/privacy">privacy policy</a>.

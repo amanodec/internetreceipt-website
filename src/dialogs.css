@@ -20,6 +20,9 @@ dialog[open] {
 .modal-inner {
   position: relative;
 }
+.modal-inner:focus {
+  outline: none;
+}
 .close {
   position: absolute;
   z-index: 1;

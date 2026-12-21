@@ -10,11 +10,11 @@ The build pre-renders HTML for the homepage, privacy, support and 404 pages. Onl
 
 ## Cloudflare Pages
 
-Connect the separate website repository. Build with `npm run build` from the repository root and publish `dist`. Use Node 24. Set `SITE_URL` to the final HTTPS origin for social previews or use the Pages-provided `CF_PAGES_URL`. No Functions, secrets or bindings are needed. Leave analytics and third-party script injection disabled.
+Connect the separate website repository. Build with `npm run build` from the repository root and publish `dist`. Use Node 24. The public address is `https://internetreceipt.pages.dev/`. Set `SITE_URL` to override it if the domain changes. No Functions, secrets or bindings are needed. Leave analytics and third-party script injection disabled.
 
 ### Before publishing
 
-- Confirm the publisher name, public privacy contact and effective date. Add them to the privacy page in `src/Pages.tsx` and add the approved support contact to Support.
+- Publisher details are approved and included in `src/Pages.tsx`. Aman Sharma is the publisher, the privacy and support contact is `amansharmaofficial27@gmail.com`, and the policy takes effect on 21 December 2026.
 - Match the six sections in `src/policy.html` against the approved bundled extension policy at `tracker/public/privacy.html`. The website adds a hosting note and omits the bundled copy label.
 - Check the public paths `/privacy` and `/support` directly. Keep the Coming soon action until Chrome Web Store approval. When approved, use the verified listing URL and update launch copy in the homepage and Support.
 

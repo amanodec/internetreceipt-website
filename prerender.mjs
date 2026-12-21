@@ -9,8 +9,8 @@ await build({
   build: { ssr: 'src/App.tsx', outDir: 'node_modules/.prerender', copyPublicDir: false },
 })
 const { App } = await import('./node_modules/.prerender/App.js')
-const site = process.env.SITE_URL || process.env.CF_PAGES_URL
-const social = site ? new URL('/social.png', site).href : '/social.png'
+const site = process.env.SITE_URL || 'https://internetreceipt.pages.dev'
+const social = new URL('/social.png', site).href
 const template = await readFile('dist/index.html', 'utf8')
 for (const [path, title, description] of [
   [
@@ -39,6 +39,8 @@ for (const [path, title, description] of [
   <meta property="og:description" content="${description}">
   <meta property="og:type" content="website">
   <meta property="og:image" content="${social}">
+  ${path === '/404' ? '' : `<link rel="canonical" href="${new URL(path, site).href}">
+  <meta property="og:url" content="${new URL(path, site).href}">`}
   <meta name="twitter:card" content="summary_large_image">`,
     )
     .replace(
