@@ -188,16 +188,42 @@ dialog[open] {
   opacity: 1;
 }
 .story {
+  position: relative;
   min-height: 452px;
   display: grid;
-  align-items: center;
   padding: 24px 0;
+  container-type: inline-size;
 }
-.story > div {
-  animation: ink 0.4s;
+.fade-upk {
+  position: absolute;
+  inset: 24px 0;
+  overflow: hidden;
+}
+.fade-upk i {
+  position: absolute;
+  display: block;
+  background: var(--ink);
+  animation: tabs 0.38s backwards;
+  transform-origin: bottom;
+  transition-property: top, left, width, height;
+  transition-duration: 0.49s;
+  transition-timing-function: cubic-bezier(0.25, 0.74, 0.24, 1);
+}
+.scene-2 .fade-upk {
+  mask: linear-gradient(to right, black 0 22%, transparent 22% 78%, black 78% 100%);
+}
+.week-content {
+  position: relative;
+  animation: fade-up 0.4s 0.13s backwards;
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 .story h2 {
-  font-size: clamp(35px, 6vw, 55px);
+  font-size: clamp(28px, 10.4cqw, 55px);
   margin-bottom: 18px;
 }
 .story img {
@@ -214,55 +240,55 @@ dialog[open] {
 }
 .weekly-total {
   display: block;
-  font: 650 clamp(52px, 10vw, 100px)/1.1 var(--font-mono);
+  font: 650 min(19cqw, 82px)/1.1 var(--font-mono);
   letter-spacing: -0.08em;
-  margin: 25px 0;
+  margin-top: 3cqw;
 }
 .rhythm {
-  height: 84px;
-  margin-bottom: 50px;
-  gap: 3%;
-}
-.rhythm > div {
-  display: flex;
-  align-items: flex-end;
-  flex: 1;
-  position: relative;
-}
-.rhythm span:not(.sr-only) {
-  background: var(--ink);
+  position: absolute;
+  top: 76%;
   width: 100%;
-  animation: tabs 0.42s backwards;
-  transform-origin: bottom;
+  justify-content: space-between;
+  gap: 0;
 }
 .rhythm small {
+  width: 11.2%;
+}
+.week-content > p:last-child {
   position: absolute;
+  bottom: 0;
   width: 100%;
-  top: 110%;
+  text-wrap: balance;
 }
 .story ol {
-  margin-block: 36px;
-  font: 18px var(--font-mono);
+  font: clamp(14px, 4cqw, 18px) var(--font-mono);
 }
 .story li {
-  margin-top: 26px;
-  text-align: left;
+  position: absolute;
+  width: 100%;
+  transform: translateY(calc(-100% - 8px));
 }
-.story li i {
-  display: block;
-  height: 10px;
-  background: var(--ink);
-  margin-top: 9px;
-  animation: draw 0.5s;
-  transform-origin: left;
+.scene-3 .week-content {
+  animation: none;
 }
-.story li:nth-child(3) i {
-  background: var(--lime);
-  border: 1px solid;
+.scene-3 h2 {
+  animation: fade-up 0.4s both;
 }
-@keyframes draw {
-  from {
-    transform: scaleX(0);
+@keyframes fold {
+  0% {
+    transform: perspective(800px) rotateX(-64deg) scale(0.75);
+    clip-path: inset(0 0 98%);
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  78% {
+    transform: perspective(800px) rotateX(5deg);
+  }
+  100% {
+    transform: none;
+    clip-path: inset(0);
   }
 }
 .mini {
@@ -272,7 +298,12 @@ dialog[open] {
   width: min(100%, 300px);
   box-shadow: 0 12px 28px #38281418;
   font: 18px var(--font-mono);
-  animation: ink 0.5s 0.15s backwards;
+  animation: fold 0.7s 0.17s backwards;
+  transform-origin: top;
+  mask:
+    linear-gradient(black, black) center / 100% calc(100% - 10px) no-repeat,
+    conic-gradient(from 135deg at top, black 90deg, transparent 0) top/12px 6px repeat-x,
+    conic-gradient(from -45deg at bottom, black 90deg, transparent 0) bottom/12px 6px repeat-x;
 }
 .mini p {
   font-size: 16px;
@@ -342,7 +373,7 @@ dialog[open] {
     padding: 22px 18px;
   }
   .story {
-    min-height: 380px;
+    min-height: 422px;
   }
   .story img {
     height: 180px;
@@ -390,7 +421,7 @@ dialog[open] {
   position: relative;
   cursor: zoom-in;
 }
-.proof-frame span {
+.proof-frame > span:not(.print-layers) {
   position: absolute;
   bottom: -7px;
   right: -12px;
@@ -420,7 +451,7 @@ dialog[open] {
   width: min(100%, 62dvh);
   cursor: zoom-out;
 }
-.enlarged .proof-frame span {
+.enlarged .proof-frame > span:not(.print-layers) {
   top: -46px;
   left: 0;
   bottom: auto;
@@ -433,5 +464,111 @@ dialog[open] {
   }
   .enlarged .proof-frame {
     width: min(100%, 480px);
+  }
+}
+
+.print-layers {
+  display: block;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.print-layers img {
+  position: absolute;
+  inset: 0;
+}
+.print-layers .underprint {
+  animation: clear-underprint 0.48s step-end forwards;
+}
+.ink-wipe {
+  animation: ink-wipe 0.46s cubic-bezier(0.45, 0, 0.19, 1);
+}
+@keyframes ink-wipe {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes clear-underprint {
+  to {
+    visibility: hidden;
+  }
+}
+.print-top {
+  clip-path: inset(0 0 calc(100% - var(--split)));
+}
+.close-gap {
+  animation: close-gap 0.38s cubic-bezier(0.25, 0.8, 0.25, 1) both;
+}
+.retract {
+  position: absolute;
+  top: calc(var(--split) + 0.4%);
+  left: 6.66%;
+  width: 86.68%;
+  height: calc(var(--step) * 0.64);
+  background: currentColor;
+  animation: retract 0.19s both;
+  transform-origin: left;
+}
+@keyframes retract {
+  to {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+}
+@keyframes close-gap {
+  0%,
+  25% {
+    clip-path: inset(var(--split) 0 0);
+    transform: translateY(var(--step));
+  }
+  98% {
+    clip-path: inset(var(--split) 0 0);
+    transform: none;
+  }
+  100% {
+    clip-path: none;
+  }
+}
+.printed {
+  position: absolute;
+  right: 3%;
+  bottom: 12%;
+  border: 3px double;
+  padding: 0.06em 0.38em;
+  text-transform: uppercase;
+  font: 700 clamp(18px, 2vw, 26px) var(--font-mono);
+  color: #9b3019;
+  background: #f7f5ed;
+  transform: rotate(-11deg);
+  animation: stamp-print 1.6s both;
+  pointer-events: none;
+}
+@keyframes stamp-print {
+  0% {
+    opacity: 0;
+    transform: rotate(-16deg) scale(1.85);
+  }
+  10% {
+    opacity: 1;
+    transform: rotate(-11deg) scale(0.92);
+  }
+  18%,
+  80% {
+    opacity: 1;
+    transform: rotate(-11deg);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .printed,
+  .underprint,
+  .print-top,
+  .retract {
+    display: none;
   }
 }

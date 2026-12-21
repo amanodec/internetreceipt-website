@@ -34,6 +34,8 @@ export async function renderSample({ day, names, stock, format, personality }: S
   const [paper, ink, accent] = stocks[stock]
   const top = format === 'Story' ? 250 : 72
   const bottom = format === 'Story' ? 1600 : canvas.height - 72
+  const rowStart = top + 276
+  const rowHeight = 48
   const text: string[] = []
   const terminal = stock === 'Terminal'
 
@@ -93,11 +95,11 @@ export async function renderSample({ day, names, stock, format, personality }: S
     text.push(heading)
     label(duration(total(day)), top + 246, 104, 540, 600)
     rule(top + 266)
-    let y = top + 311
+    let y = rowStart + 35
     const row = (key: string, value: string) => {
       label(key, y, 36, 72, 400)
       label(value, y, 36, 1008)
-      y += 48
+      y += rowHeight
     }
     if (names.length) {
       let other = total(day)
@@ -132,5 +134,10 @@ export async function renderSample({ day, names, stock, format, personality }: S
   }
   rule(bottom - 51)
   label('Fictional sample', bottom - 10, 30)
-  return { url: canvas.toDataURL('image/png'), alt: text.join('. ').replaceAll('.. ', '. ') }
+  return {
+    rowStart,
+    rowHeight,
+    url: canvas.toDataURL('image/png'),
+    alt: text.join('. ').replaceAll('.. ', '. '),
+  }
 }

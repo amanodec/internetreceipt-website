@@ -1,26 +1,84 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { type Day } from './samples'
 import { formats, renderSample, stocks, type Format, type Stock } from './print'
+import { play } from './sound'
 import { Icon } from './Icons'
 
-export default function Editor({ day }: { day: Day }) {
+type Proof = Awaited<ReturnType<typeof renderSample>> & {
+  key: string
+  stock: Stock
+  // Only a matching selection may be used under a stock change.
+  content: string
+  previousStock?: string
+  names: string[]
+  removed?: number
+}
+
+function PrintLayers({ proof, format }: { proof: Proof; format: Format }) {
+  const { url, stock, previousStock, removed } = proof
+  const height = formats[format]
+  const split = removed === undefined ? 0 : proof.rowStart + removed * proof.rowHeight
+  const style = {
+    '--split': (100 * split) / height + '%',
+    '--step': (100 * proof.rowHeight) / height + '%',
+    backgroundColor: stocks[stock][0],
+    color: stocks[stock][1],
+  } as CSSProperties
+  return (
+    <span className="print-layers" style={style} aria-hidden="true">
+      {previousStock && <img className="underprint" alt="" src={previousStock} />}
+      {removed !== undefined && (
+        <>
+          <img className="print-top" alt="" src={url} />
+          <i className="retract" />
+        </>
+      )}
+      <img
+        alt=""
+        src={url}
+        className={previousStock ? 'ink-wipe' : removed !== undefined ? 'close-gap' : ''}
+      />
+    </span>
+  )
+}
+
+export default function Editor({ day, torn }: { day: Day; torn: boolean }) {
   const [stock, setStock] = useState<Stock>('Original')
   const [format, setFormat] = useState<Format>('Portrait')
   const [names, setNames] = useState<string[]>([])
   const [personality, setPersonality] = useState(false)
-  const [result, setResult] = useState<{ key: string; url: string; alt: string } | null>(null)
+  const [result, setResult] = useState<Proof | null>(null)
+  const [stamp, setStamp] = useState(0)
   const [zoomed, setZoomed] = useState(false)
   const [failed, setFailed] = useState(false)
   const [retry, setRetry] = useState(0)
-  const key = JSON.stringify([day.id, stock, format, personality, names, retry])
+  const content = JSON.stringify([day.id, format, personality, names, retry])
+  const key = stock + content
   const proof = result?.key === key ? result : null
+  const preview = result?.content === content ? result : null
 
   useEffect(() => {
     let stale = false
     setFailed(false)
+    setStamp(0)
     renderSample({ day, names, stock, format, personality }).then(
       (image) => {
-        if (!stale) setResult({ key, ...image })
+        if (stale) return
+        setResult((previous) => {
+          // Never animate a removed domain. Slide the new, sanitized pixels
+          // into place behind a retracting ink mark instead.
+          const hidden = previous?.names.findIndex((name) => !names.includes(name)) ?? -1
+          return {
+            key,
+            stock,
+            content,
+            names,
+            ...image,
+            previousStock:
+              previous?.content === content && previous.stock !== stock ? previous.url : undefined,
+            removed: !personality && hidden !== -1 ? hidden : undefined,
+          }
+        })
       },
       () => {
         if (!stale) setFailed(true)
@@ -29,7 +87,7 @@ export default function Editor({ day }: { day: Day }) {
     return () => {
       stale = true
     }
-  }, [day, names, stock, format, personality, key])
+  }, [day, names, stock, format, personality, content, key])
 
   return (
     <div className={zoomed ? 'editor enlarged' : 'editor'}>
@@ -63,7 +121,13 @@ export default function Editor({ day }: { day: Day }) {
                   type="checkbox"
                   checked={names.includes(name)}
                   onChange={(e) =>
-                    setNames(e.target.checked ? [...names, name] : names.filter((n) => n !== name))
+                    setNames(
+                      day.sites
+                        .map(([site]) => site)
+                        .filter((site) =>
+                          site === name ? e.target.checked : names.includes(site),
+                        ),
+                    )
                   }
                 />
                 {name}
@@ -109,6 +173,7 @@ export default function Editor({ day }: { day: Day }) {
         ) : (
           <button
             className="proof-frame"
+            data-torn={torn}
             disabled={!proof}
             aria-label={zoomed ? 'Back to print options' : 'Enlarge preview'}
             aria-describedby="print-text"
@@ -116,7 +181,12 @@ export default function Editor({ day }: { day: Day }) {
             onClick={() => setZoomed(!zoomed)}
             style={{ aspectRatio: 1080 / formats[format] }}
           >
-            {proof && <img alt="" src={proof.url} />}
+            {preview && <PrintLayers key={preview.key} proof={preview} format={format} />}
+            {proof && stamp > 0 && (
+              <b key={stamp} className="printed" aria-hidden="true">
+                Printed
+              </b>
+            )}
             <span>
               {zoomed ? (
                 <>
@@ -142,15 +212,24 @@ export default function Editor({ day }: { day: Day }) {
                 ? 'Numbers only · No site names'
                 : names.length + (names.length === 1 ? ' site visible' : ' sites visible')}
         </p>
-        {proof && (
+        <div className="sr-only" role="status">
+          {stamp > 0 && <span key={stamp}>Sample download requested.</span>}
+        </div>
+        {proof ? (
           <a
             className="button primary"
             href={proof.url}
             download="InternetReceipt-fictional-sample.png"
+            onClick={() => {
+              play('stamp')
+              setStamp((n) => n + 1)
+            }}
           >
             <Icon name="download" />
             Save sample PNG
           </a>
+        ) : (
+          <div className="button invisible" aria-hidden="true" />
         )}
       </div>
     </div>

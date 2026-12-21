@@ -1,9 +1,9 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { characters } from './characters'
+import { play, toggleSound } from './sound'
 import { days } from './samples'
 import { Privacy, Support } from './Pages'
 import { Printer, Line } from './Printer'
-import { Portrait } from './Portrait'
 import { Icon } from './Icons'
 
 const Editor = lazy(() => import('./Editor'))
@@ -59,13 +59,32 @@ function Modal({ children, close }: { children: ReactNode; close: () => void }) 
   )
 }
 
+function SoundSwitch() {
+  const [enabled, setEnabled] = useState(false)
+  return (
+    <button
+      className="sound-switch"
+      type="button"
+      aria-pressed={enabled}
+      aria-label="Sound effects"
+      title={enabled ? 'Mute sound effects' : 'Enable sound effects'}
+      onClick={() => setEnabled(toggleSound())}
+    >
+      <Icon name={enabled ? 'sound' : 'muted'} size={18} />
+      <span>Sound {enabled ? 'on' : 'off'}</span>
+    </button>
+  )
+}
+
+// Start with the Night Owl while keeping the printer's sample order.
+const gallery = [...days.slice(1), days[0]]
+
 function Personalities() {
   const [index, setIndex] = useState(0)
   const start = useRef({ x: 0, y: 0 })
-  const day = days[(index + 1) % days.length]
-  const character = characters[day.id]
   function turn(amount: number) {
-    setIndex((i) => (i + amount + days.length) % days.length)
+    play('click')
+    setIndex((i) => (i + amount + gallery.length) % gallery.length)
   }
   return (
     <section
@@ -95,27 +114,36 @@ function Personalities() {
             <button className="round" aria-label="Previous personality" onClick={() => turn(-1)}>
               <Icon name="back" size={24} />
             </button>
-            <span className="font-mono">0{index + 1} / 08</span>
+            <span className="font-mono" aria-live="polite" aria-atomic="true">
+              <span className="sr-only">{characters[gallery[index].id].title} · </span>0{index + 1}{' '}
+              / 08
+            </span>
             <button className="round" aria-label="Next personality" onClick={() => turn(1)}>
               <Icon name="next" size={24} />
             </button>
           </div>
         </div>
-        <div className="portrait" aria-live="polite" aria-atomic="true">
-          <div key={day.id}>
-            <div className="bubble">“{day.quote}”</div>
-            <Portrait id={day.id} />
-            <h3>{character.title}</h3>
-            <p>{character.caption}</p>
-            <small>Sample day · {day.evidence}</small>
-          </div>
+        <div className="portrait">
+          {gallery.map(({ id, quote, evidence }, i) => (
+            <div key={id} inert={i !== index} aria-hidden={i !== index}>
+              <div className="bubble">“{quote}”</div>
+              <img
+                loading="lazy"
+                src={'/assets/' + id + '-original.png'}
+                alt={characters[id].alt}
+              />
+              <h3>{characters[id].title}</h3>
+              <p>{characters[id].caption}</p>
+              <small>Sample day · {evidence}</small>
+            </div>
+          ))}
         </div>
       </div>
     </section>
   )
 }
 
-type Panel = 'editor' | 'wrapped' | 'launch'
+type Panel = 'torn' | 'editor' | 'wrapped' | 'launch'
 
 function Home({
   open,
@@ -157,12 +185,13 @@ function Home({
           <div className="promise">
             <Icon name="lock" size={16} />
             Free. Works offline. No account.
+            <SoundSwitch />
           </div>
           <span className="sr-only" role="status">
             {day.quote} {characters[day.id].title}. {day.evidence}
           </span>
         </div>
-        <Printer day={day} />
+        <Printer key={day.id} day={day} onTear={() => open('torn')} />
       </section>
       <Personalities />
       <section id="how" className="wrap duo how">
@@ -251,7 +280,10 @@ export function App({ path }: { path: string }) {
         <Home
           open={setPanel}
           index={index}
-          advance={() => setIndex((i) => (i + 1) % days.length)}
+          advance={() => {
+            play('print')
+            setIndex((i) => (i + 1) % days.length)
+          }}
         />
       ) : path === '/privacy' ? (
         <Privacy />
@@ -292,7 +324,7 @@ export function App({ path }: { path: string }) {
           ) : panel === 'wrapped' ? (
             <Wrapped />
           ) : (
-            <Editor day={days[index]} />
+            <Editor torn={panel === 'torn'} day={days[index]} />
           )}
         </Modal>
       )}

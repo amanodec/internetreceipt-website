@@ -74,7 +74,10 @@
   background: var(--ink);
   margin: 1.85cqw auto;
 }
-.tabs b {
+.tabs button {
+  position: relative;
+  width: 5cqw;
+  border-radius: 50%;
   font: 500 4cqw/1.6 var(--font-mono);
   margin-left: 1.1cqw;
 }
@@ -112,7 +115,8 @@
   position: absolute;
   top: 72%;
   width: 100%;
-  padding: 0 10% 10%;
+  padding: 0 10% max(22%, 78px);
+  pointer-events: none;
   clip-path: inset(0 -10% -10%);
   filter: drop-shadow(0.4cqw 1.5cqw 1.1cqw #38281422) drop-shadow(0.1cqw 0.3cqw 0.25cqw #38281414);
 }
@@ -122,7 +126,7 @@
   letter-spacing: -0.025em;
   background: linear-gradient(#b0ab9d, #e7e4d9 3%, #fffef8 8%, #fefdf6 85%, #f8f6eb);
   padding: 5.8cqw 5cqw 4.4cqw;
-  animation: feed 1.28s 0.33s cubic-bezier(0.23, 0.7, 0.25, 1) backwards;
+
   mask:
     linear-gradient(black, black) top/100% calc(100% - 1.25cqw) no-repeat,
     conic-gradient(from -45deg at bottom, black 90deg, transparent 0) bottom/2.62cqw 1.4cqw;
@@ -185,11 +189,11 @@
   position: absolute;
   width: 38%;
   height: 32%;
-  object-fit: contain;
   top: 82%;
   right: -3%;
   filter: drop-shadow(0 0 0.4cqw var(--canvas));
-  animation: ink 0.55s 1.3s backwards;
+  pointer-events: none;
+  animation: fade-up 0.38s 1.3s ease-out backwards;
 }
 @keyframes tabs {
   from {
@@ -294,4 +298,185 @@
 /* Contain the roll above the angled slot during the feed animation. */
 #main:has(.printer) {
   overflow-x: clip;
+}
+
+.tabs button:after {
+  content: '';
+  position: absolute;
+  width: max(38px, 100%);
+  height: max(38px, 100%);
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.tabs button:hover {
+  color: #325739;
+  background: var(--lime);
+}
+.tabs button:active {
+  transform: scale(0.92);
+}
+.tab-surprise {
+  position: absolute;
+  z-index: 2;
+  left: 2%;
+  top: -5%;
+  font-size: clamp(12px, 3.4cqw, 18px);
+  font-weight: 580;
+  line-height: 1.3;
+  border: 2px solid;
+  background: var(--lime);
+  padding: 0.45em 0.9em;
+  border-radius: 2em;
+  box-shadow: 0 2px;
+  transform: rotate(-5deg);
+  animation: ink 0.3s both;
+  pointer-events: none;
+}
+.guest img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.guest .swoop {
+  animation: swoop 0.58s cubic-bezier(0.22, 0.78, 0.3, 1) backwards;
+}
+@keyframes swoop {
+  from {
+    opacity: 0;
+    transform: translate(35%, -65%) rotate(12deg);
+  }
+}
+
+.slip {
+  position: relative;
+  transform-origin: top right;
+  transition:
+    transform 0.32s cubic-bezier(0.2, 1.5, 0.45, 1),
+    opacity 0.2s;
+}
+.paper {
+  pointer-events: auto;
+  animation: feed 1.28s 0.33s cubic-bezier(0.23, 0.7, 0.25, 1) backwards;
+}
+.tear-handle {
+  position: absolute;
+  left: 0;
+  bottom: -34px;
+  height: 70px;
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  padding: 0 18px 6px 4px;
+  color: var(--quiet);
+  font: 500 clamp(12px, 2.5cqw, 15px)/18px var(--font-mono);
+  letter-spacing: -0.04em;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  pointer-events: auto;
+  animation: ink 0.32s 1.63s backwards;
+}
+.tear-handle:hover,
+.tear-handle:focus-visible {
+  color: var(--ink);
+}
+.tear-handle:active {
+  cursor: grabbing;
+}
+.paper:before {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 10cqw;
+  height: 10cqw;
+  transform: scale(0.14);
+  transform-origin: bottom left;
+  background: linear-gradient(
+    45deg,
+    var(--canvas) 48%,
+    #d3cfbe 50%,
+    #fffef9 70%,
+    #b7b39d70 71%,
+    transparent 78%
+  );
+  transition: transform 0.25s;
+}
+.slip:has(.tear-handle:is(:hover, :focus-visible)) .paper:before {
+  transform: scale(0.7);
+}
+.feed:before {
+  content: '';
+  position: absolute;
+  inset: 0 10% auto;
+  height: 2.2cqw;
+  background: linear-gradient(#9e9a8e, #efede1);
+  mask: conic-gradient(from -45deg at bottom, black 90deg, transparent 0) bottom/2.6cqw 2.2cqw;
+  clip-path: inset(0 calc(100% - var(--pull, 0) * 100%) 0 0);
+}
+.feed[data-handled] :is(.paper, .tear-handle, .stamp) {
+  animation: none;
+}
+.feed[data-state] .paper:before {
+  transform: scale(calc(0.7 + var(--pull, 0) * 0.48));
+}
+.feed[data-state] .slip {
+  transform: perspective(110cqw) rotateX(calc(var(--pull, 0) * 4deg))
+    skewY(calc(var(--pull, 0) * -8deg));
+  transition: none;
+}
+.feed[data-state='torn'] .slip {
+  transition:
+    transform 0.26s ease-in,
+    opacity 0.16s 0.1s;
+  transform: translate(-2%, 20%) rotate(-6deg);
+  opacity: 0;
+}
+.feed[data-state='torn']:before {
+  transition: clip-path 0.14s;
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .feed[data-state] .slip,
+  .feed[data-state='torn'] .slip {
+    transform: none;
+    opacity: 1;
+  }
+  .paper:before,
+  .feed:before {
+    display: none;
+  }
+}
+
+/* The unbroken paper bridges the opening at the roller until its last tooth lets go. */
+.feed[data-state='pulling']:after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 10%;
+  width: 80%;
+  height: 10cqw;
+  z-index: -1;
+  clip-path: polygon(
+    calc(100% * var(--pull, 0)) 0,
+    100% 0,
+    100% 100%,
+    calc(100% * var(--pull, 0)) 100%
+  );
+  background: linear-gradient(#b0ab9d, #e7e4d9 27%, #fffef8 68%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.proof-frame[data-torn='true']) .slip {
+    opacity: 0;
+    transition: none;
+  }
+  .proof-frame[data-torn='true'] {
+    animation: settle 0.46s cubic-bezier(0.18, 0.85, 0.26, 1) both;
+  }
+  @keyframes settle {
+    from {
+      transform: translate(-12%, 16%) rotate(-7deg);
+      opacity: 0;
+    }
+  }
 }
