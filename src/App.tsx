@@ -233,6 +233,7 @@ export function App({ path }: { path: string }) {
   const home = path === '/'
   const getPage = path === '/get'
   const quizPage = path === '/personality'
+  const quizInstall = device.ready && device.isDesktopChromium
   const useDesktopInstall = !device.ready || device.isDesktopChromium
   const headerHref = useDesktopInstall ? storeUrl('website', 'home_header') : '/get?src=home_header'
 
@@ -251,7 +252,15 @@ export function App({ path }: { path: string }) {
           {getPage ? (
             <a className="keep-mobile" href="/personality">15s quiz</a>
           ) : quizPage ? (
-            <a className="keep-mobile" href="/get?src=quiz_nav">Get link</a>
+            <a
+              className="keep-mobile"
+              href={quizInstall ? storeUrl('personality', 'quiz_nav') : '/get?src=quiz_nav'}
+              onClick={() => {
+                if (quizInstall) track('cws_click', { source: 'quiz_nav' })
+              }}
+            >
+              {!device.ready || device.isMobile ? 'Get link' : quizInstall ? 'Add to Chrome' : 'Get for Chrome'}
+            </a>
           ) : (
             <>
               <a href="/#how">How it works</a>
