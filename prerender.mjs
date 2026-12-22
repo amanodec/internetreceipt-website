@@ -18,6 +18,16 @@ const pages = [
     'Track time spent on websites with InternetReceipt, a free Chrome extension for private daily receipts, browsing personalities and weekly summaries.',
   ],
   [
+    '/get',
+    'Get InternetReceipt for Desktop Chrome',
+    'Save InternetReceipt for your laptop or install directly on desktop Chrome. Free, offline, private daily browsing receipts with no account.',
+  ],
+  [
+    '/personality',
+    'Which Internet Creature Are You? | InternetReceipt',
+    'Take the 4-question, 15-second tab audit to meet your browsing personality prediction. No email required. Shareable receipt cards included.',
+  ],
+  [
     '/privacy',
     'Privacy Policy | InternetReceipt',
     'How the InternetReceipt extension handles browsing activity, local storage, sharing and deletion.',
@@ -81,7 +91,9 @@ for (const [path, title, description] of [...pages, ['/404', 'Page Missing | Int
       '<div id="root"></div>',
       () => `<div id="root">${renderToString(createElement(App, { path }))}</div>`,
     )
-  if (path !== '/') html = html.replace(/<script type="module"[^>]*><\/script>/g, '')
+  if (path !== '/' && path !== '/get' && path !== '/personality') {
+    html = html.replace(/<script type="module"[^>]*><\/script>/g, '')
+  }
   await writeFile('dist' + (path === '/' ? '/index' : path) + '.html', html)
 }
 

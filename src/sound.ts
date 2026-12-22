@@ -43,3 +43,19 @@ export function rip(teeth?: number) {
   }
   start(ctx, buffer)
 }
+
+// Short mechanical tick when printing a line onto the live quiz receipt tape.
+export function tick() {
+  const ctx = prepareAudio()
+  if (!ctx) return
+  const duration = 0.022
+  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate)
+  const samples = buffer.getChannelData(0)
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / ctx.sampleRate
+    const click = (Math.random() * 2 - 1) * Math.exp(-t * 480)
+    const body = Math.sin(t * 2 * Math.PI * 190) * Math.exp(-t * 260)
+    samples[i] = (0.04 * click + 0.055 * body) * Math.min(1, t * 2500)
+  }
+  start(ctx, buffer)
+}

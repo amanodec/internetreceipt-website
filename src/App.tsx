@@ -1,10 +1,14 @@
-import { lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { characters } from './characters'
+import { useDevice } from './device'
 import { days } from './samples'
+import Get from './Get'
+import Personality from './Personality'
 import { Privacy, Support } from './Pages'
 import { Printer, Line } from './Printer'
 import { Icon } from './Icons'
-import { chromeStoreUrl } from './links'
+import { storeUrl } from './links'
+import { track } from './metrics'
 
 const Editor = lazy(() => import('./Editor'))
 const Wrapped = lazy(() => import('./Wrapped'))
@@ -120,6 +124,11 @@ function Personalities() {
             <Icon name="next" size={24} />
           </button>
         </div>
+        <div className="personality-cta">
+          <a className="button dark personality-quiz-cta" href="/personality">
+            Find yours · 15s quiz <Icon name="diagonal" size={16} />
+          </a>
+        </div>
       </div>
     </section>
   )
@@ -131,12 +140,15 @@ function Home({
   open,
   index,
   advance,
+  useDesktopInstall,
 }: {
   open: (panel: Panel) => void
   index: number
   advance: () => void
+  useDesktopInstall: boolean
 }) {
   const day = days[index]
+  const finalHref = useDesktopInstall ? storeUrl('website', 'home_final') : '/get?src=home_final'
   return (
     <main id="main">
       <section className="wrap hero">
@@ -207,9 +219,15 @@ function Home({
       <section className="final">
         <div className="wrap flex flex-wrap items-center justify-between gap-6">
           <h2>Keep the receipt.</h2>
-          <a className="button primary" href={chromeStoreUrl}>
-            <Icon name="chrome" size={23} />
-            Add to Chrome
+          <a
+            className="button primary"
+            href={finalHref}
+            onClick={() => {
+              if (useDesktopInstall) track('cws_click', { source: 'home_final' })
+            }}
+          >
+            <Icon name={useDesktopInstall ? 'chrome' : 'laptop'} size={23} />
+            {useDesktopInstall ? 'Add to Chrome' : 'Save for desktop'}
           </a>
         </div>
       </section>
@@ -220,7 +238,17 @@ function Home({
 export function App({ path }: { path: string }) {
   const [panel, setPanel] = useState<Panel | null>(null)
   const [index, setIndex] = useState(0)
+  const device = useDevice()
   const home = path === '/'
+  const getPage = path === '/get'
+  const quizPage = path === '/personality'
+  const useDesktopInstall = !device.ready || device.isDesktopChromium
+  const headerHref = useDesktopInstall ? storeUrl('website', 'home_header') : '/get?src=home_header'
+
+  useEffect(() => {
+    if (home) track('page_view', { source: 'home' })
+  }, [home])
+
   return (
     <>
       <a className="skip" href="#main">
@@ -229,18 +257,32 @@ export function App({ path }: { path: string }) {
       <header className="wrap site-header">
         <Logo />
         <nav aria-label="Main">
-          <a href="/#how">How it works</a>
-          <a href="/privacy" aria-current={path === '/privacy' ? 'page' : undefined}>
-            Privacy
-          </a>
-          <a href="/support" aria-current={path === '/support' ? 'page' : undefined}>
-            Support
-          </a>
+          {getPage ? (
+            <a className="keep-mobile" href="/personality">15s quiz</a>
+          ) : quizPage ? (
+            <a className="keep-mobile" href="/get?src=quiz_nav">Get link</a>
+          ) : (
+            <>
+              <a href="/#how">How it works</a>
+              <a href="/privacy" aria-current={path === '/privacy' ? 'page' : undefined}>
+                Privacy
+              </a>
+              <a href="/support" aria-current={path === '/support' ? 'page' : undefined}>
+                Support
+              </a>
+            </>
+          )}
           {home && (
             <>
-              <a className="button dark" href={chromeStoreUrl}>
-                <Icon name="chrome" />
-                Add to Chrome
+              <a
+                className="button dark"
+                href={headerHref}
+                onClick={() => {
+                  if (useDesktopInstall) track('cws_click', { source: 'home_header' })
+                }}
+              >
+                <Icon name={useDesktopInstall ? 'chrome' : 'laptop'} />
+                {useDesktopInstall ? 'Add to Chrome' : 'Get link'}
               </a>
               <button className="menu" aria-label="Navigation" popoverTarget="menu">
                 <svg width="22" height="22" aria-hidden="true" viewBox="0 0 22 22">
@@ -248,8 +290,10 @@ export function App({ path }: { path: string }) {
                 </svg>
               </button>
               <div popover="auto" id="menu" onClick={(e) => e.currentTarget.hidePopover()}>
+                <a href="/personality">Quiz</a>
                 <a href="#personalities">Personalities</a>
                 <a href="#how">How it works</a>
+                <a href="/get?src=home_menu">Get for desktop</a>
                 <a href="/privacy">Privacy</a>
                 <a href="/support">Support</a>
               </div>
@@ -262,7 +306,12 @@ export function App({ path }: { path: string }) {
           open={setPanel}
           index={index}
           advance={() => setIndex((i) => (i + 1) % days.length)}
+          useDesktopInstall={useDesktopInstall}
         />
+      ) : getPage ? (
+        <Get />
+      ) : quizPage ? (
+        <Personality />
       ) : path === '/privacy' ? (
         <Privacy />
       ) : path === '/support' ? (
@@ -276,6 +325,7 @@ export function App({ path }: { path: string }) {
       <footer className="wrap flex flex-wrap items-center justify-between gap-5">
         <Logo />
         <nav aria-label="Footer">
+          <a href="/personality">Quiz</a>
           <a href="/#how">How it works</a>
           <a href="/privacy">Privacy</a>
           <a href="/support">Support</a>

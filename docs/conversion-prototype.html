@@ -1,0 +1,1412 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>InternetReceipt Conversion Flow Prototype (Non-Production)</title>
+  <style>
+    @font-face {
+      font-family: 'Geist';
+      src: url('../public/assets/geist.woff2') format('woff2');
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Geist Mono';
+      src: url('../public/assets/geist-mono.woff2') format('woff2');
+      font-weight: 100 900;
+      font-display: swap;
+    }
+
+    :root {
+      --ink: #171717;
+      --lime: #ddf568;
+      --canvas: #f7f5ed;
+      --paper: #fffef8;
+      --quiet: #625f57;
+      --line: #17171738;
+      --danger: #9b3019;
+      --sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #e9e6dc;
+      color: var(--ink);
+      font-family: var(--sans);
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input {
+      font: inherit;
+      color: inherit;
+    }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, a:focus-visible {
+      outline: 3px solid #2455bf;
+      outline-offset: 3px;
+    }
+
+    /* Prototype control bar */
+    .proto-bar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--ink);
+      color: var(--canvas);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 18px;
+      border-bottom: 2px solid var(--lime);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .proto-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .proto-badge i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--lime);
+      display: inline-block;
+    }
+    .proto-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .seg {
+      display: inline-flex;
+      border: 1px solid #f7f5ed44;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .seg button {
+      border: 0;
+      background: transparent;
+      color: #f7f5edcc;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-family: var(--mono);
+      transition: background 0.15s, color 0.15s;
+    }
+    .seg button + button { border-left: 1px solid #f7f5ed33; }
+    .seg button[aria-pressed='true'] {
+      background: var(--lime);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Stage wrapper */
+    .stage {
+      padding: 24px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+    .stage-note {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--quiet);
+      text-align: center;
+      max-width: 640px;
+    }
+
+    /* Simulated Device Frame */
+    .viewport {
+      width: 100%;
+      max-width: 390px;
+      background: var(--canvas);
+      border: 2px solid var(--ink);
+      border-radius: 28px;
+      box-shadow: 0 18px 44px #17171726, 0 4px 0 var(--ink);
+      overflow: hidden;
+      transition: max-width 0.25s ease, border-radius 0.25s ease;
+    }
+    .viewport.desktop {
+      max-width: 960px;
+      border-radius: 14px;
+    }
+
+    /* Simulated browser chrome inside frame */
+    .sim-chrome {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      background: #171717;
+      color: #f7f5ed;
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+    .sim-chrome.safari {
+      background: #eae7dd;
+      color: var(--ink);
+      border-bottom: 1px solid var(--line);
+    }
+    .sim-url {
+      flex: 1;
+      text-align: center;
+      opacity: 0.85;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* App chrome */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid #17171728;
+    }
+    .viewport.desktop .app-header {
+      padding: 18px 42px;
+    }
+    .wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.05em;
+    }
+    .wordmark img {
+      width: 24px;
+      height: 24px;
+    }
+    .header-meta {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--quiet);
+      background: transparent;
+      border: 0;
+      padding: 6px 0;
+    }
+    .header-meta.link {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      color: var(--ink);
+    }
+
+    .app-body {
+      padding: 22px 20px 30px;
+    }
+    .viewport.desktop .app-body {
+      padding: 40px 42px 52px;
+    }
+
+    /* Shared typography & buttons */
+    h1 {
+      margin: 0;
+      font-size: 38px;
+      line-height: 0.96;
+      letter-spacing: -0.048em;
+      font-weight: 680;
+    }
+    .viewport.desktop h1 {
+      font-size: 56px;
+    }
+    .lede {
+      margin: 12px 0 20px;
+      font-size: 15.5px;
+      line-height: 1.42;
+      color: #2f2d27;
+      letter-spacing: -0.015em;
+    }
+    .viewport.desktop .lede {
+      font-size: 18px;
+      max-width: 30em;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 52px;
+      padding: 0 18px;
+      border: 1.5px solid var(--ink);
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      transition: transform 0.14s, box-shadow 0.14s, background 0.14s;
+    }
+    .btn-primary {
+      background: var(--lime);
+      color: var(--ink);
+      box-shadow: 0 3px 0 var(--ink);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 0 var(--ink); }
+    .btn-primary:active { transform: translateY(2px); box-shadow: none; }
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink);
+      min-height: 44px;
+      font-size: 14px;
+      font-weight: 560;
+    }
+    .btn-ghost:hover { background: #1717170a; }
+    .btn-dark {
+      background: var(--ink);
+      color: var(--canvas);
+      min-height: 46px;
+      font-size: 14.5px;
+    }
+    .inline-link {
+      background: none;
+      border: 0;
+      padding: 4px 0;
+      font-size: 13.5px;
+      font-weight: 560;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      color: var(--ink);
+    }
+    .mono-note {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--quiet);
+      line-height: 1.45;
+    }
+
+    /* Receipt paper card */
+    .slip-card {
+      background: var(--paper);
+      padding: 20px 18px 24px;
+      border: 1px solid #1717171e;
+      box-shadow: 0 10px 26px #38281414, 0 2px 4px #38281410;
+      position: relative;
+      mask:
+        linear-gradient(#000, #000) top / 100% calc(100% - 8px) no-repeat,
+        conic-gradient(from -45deg at bottom, #000 90deg, transparent 0) bottom / 16px 8px repeat-x;
+      -webkit-mask:
+        linear-gradient(#000, #000) top / 100% calc(100% - 8px) no-repeat,
+        conic-gradient(from -45deg at bottom, #000 90deg, transparent 0) bottom / 16px 8px repeat-x;
+    }
+    .slip-card.midnight {
+      background: #171717;
+      color: #f7f5ed;
+      border-color: #ffffff1f;
+    }
+    .slip-card.terminal {
+      background: #0e1b14;
+      color: #aef6b8;
+      border-color: #aef6b840;
+    }
+    .slip-card.midnight .mono-note,
+    .slip-card.terminal .mono-note {
+      color: inherit;
+      opacity: 0.72;
+    }
+    .slip-rule {
+      border: 0;
+      border-top: 1px dashed currentColor;
+      opacity: 0.45;
+      margin: 14px 0;
+    }
+    .receipt-line {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.9;
+    }
+    .receipt-line i {
+      flex: 1;
+      border-bottom: 1px dotted currentColor;
+      opacity: 0.4;
+    }
+    .receipt-line strong { font-weight: 600; text-align: right; }
+
+    /* Pills & inputs */
+    .timing-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--quiet);
+      margin-bottom: 8px;
+      display: block;
+    }
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .pill {
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      background: transparent;
+      padding: 8px 12px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      min-height: 38px;
+    }
+    .pill[aria-pressed='true'] {
+      background: var(--ink);
+      color: var(--canvas);
+    }
+    .email-input {
+      width: 100%;
+      min-height: 48px;
+      padding: 0 12px;
+      border: 1.5px solid var(--ink);
+      border-radius: 8px;
+      background: #fff;
+      font-family: var(--mono);
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    .divider-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--quiet);
+      margin: 20px 0 12px;
+    }
+    .divider-label:before, .divider-label:after {
+      content: '';
+      flex: 1;
+      border-top: 1px dashed #17171755;
+    }
+    .secondary-stack {
+      display: grid;
+      gap: 8px;
+    }
+
+    /* Stamps & badges */
+    .lime-badge {
+      display: inline-block;
+      background: var(--lime);
+      border: 1.5px solid var(--ink);
+      padding: 5px 10px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      transform: rotate(-1.5deg);
+      box-shadow: 0 2px 0 var(--ink);
+    }
+    .red-stamp {
+      display: inline-block;
+      color: var(--danger);
+      border: 2.5px double var(--danger);
+      padding: 3px 9px;
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      transform: rotate(-6deg);
+      margin-bottom: 10px;
+    }
+    .char-stamp {
+      display: inline-block;
+      background: var(--lime);
+      color: var(--ink);
+      border: 1.5px solid var(--ink);
+      padding: 5px 11px;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.025em;
+      transform: rotate(-2deg);
+      margin: 6px 0 8px;
+    }
+    .slip-card.terminal .char-stamp {
+      background: #aef6b8;
+      color: #0e1b14;
+      border-color: #aef6b8;
+      font-family: var(--mono);
+    }
+
+    /* Pre-inoculation card */
+    .inoculation {
+      margin-top: 20px;
+      padding: 14px 16px;
+      border-left: 4px solid var(--lime);
+      background: #fffdf6;
+      font-size: 13.5px;
+      line-height: 1.48;
+    }
+    .inoculation strong {
+      display: block;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+
+    /* Desktop 2-col layout */
+    .desk-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 44px;
+      align-items: center;
+    }
+
+    /* Quiz styles */
+    .q-kicker {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--quiet);
+      letter-spacing: 0.02em;
+      margin: 14px 0 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .q-prompt {
+      font-size: 18px;
+      font-weight: 640;
+      letter-spacing: -0.028em;
+      line-height: 1.28;
+      margin: 0 0 12px;
+    }
+    .answers {
+      display: grid;
+      gap: 8px;
+    }
+    .answer-btn {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      min-height: 50px;
+      background: var(--paper);
+      border: 1.5px solid var(--ink);
+      border-radius: 8px;
+      font-size: 14.5px;
+      font-weight: 530;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 0 #17171722;
+      transition: transform 0.12s, background 0.12s, box-shadow 0.12s;
+    }
+    .answer-btn:hover {
+      background: var(--lime);
+      transform: translateY(-1px);
+      box-shadow: 0 3px 0 var(--ink);
+    }
+    .answer-btn[data-selected='true'] {
+      background: var(--lime);
+      box-shadow: 0 2px 0 var(--ink);
+      font-weight: 640;
+    }
+    .answer-key {
+      font-family: var(--mono);
+      font-size: 11px;
+      opacity: 0.55;
+      flex-shrink: 0;
+    }
+    .live-tape {
+      margin-top: 16px;
+      padding: 10px 12px;
+      background: #fffdf6;
+      border: 1px dashed #17171755;
+      font-family: var(--mono);
+      font-size: 11px;
+      min-height: 44px;
+    }
+    .live-tape-title {
+      opacity: 0.6;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Progress bar */
+    .quiz-progress {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin: 12px 0 6px;
+    }
+    .quiz-progress i {
+      height: 3px;
+      background: #17171722;
+      display: block;
+    }
+    .quiz-progress i.on {
+      background: var(--ink);
+    }
+
+    /* Character art */
+    .result-art {
+      display: block;
+      height: 148px;
+      max-width: 100%;
+      object-fit: contain;
+      margin: 8px auto 6px;
+    }
+    .result-quote {
+      font-size: 13.5px;
+      font-weight: 560;
+      margin: 0;
+      opacity: 0.88;
+    }
+    .result-verdict {
+      font-size: 13.5px;
+      line-height: 1.45;
+      margin: 8px 0 0;
+      letter-spacing: -0.01em;
+    }
+    .stock-row {
+      display: flex;
+      gap: 6px;
+      margin: 14px 0;
+    }
+    .stock-row button {
+      flex: 1;
+      min-height: 38px;
+      border: 1.5px solid var(--ink);
+      border-radius: 6px;
+      background: transparent;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+    .stock-row button[aria-pressed='true'] {
+      background: var(--ink);
+      color: var(--canvas);
+    }
+
+    /* Email preview modal / drawer */
+    .drawer {
+      margin-top: 16px;
+      background: #ffffff;
+      border: 1.5px solid var(--ink);
+      border-radius: 10px;
+      padding: 16px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      box-shadow: 0 4px 0 #17171718;
+    }
+    .drawer-head {
+      border-bottom: 1px dashed #17171744;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      font-size: 11px;
+      color: var(--quiet);
+    }
+    .drawer-head b { color: var(--ink); }
+
+    /* Story card sheet overlay */
+    .story-overlay {
+      position: fixed;
+      inset: 0;
+      background: #171717bb;
+      z-index: 60;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+    .story-sheet {
+      width: min(360px, 100%);
+      background: var(--canvas);
+      border: 2px solid var(--ink);
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+      box-shadow: 0 18px 40px #00000055;
+    }
+    .story-preview-img {
+      width: 210px;
+      aspect-ratio: 9 / 16;
+      margin: 10px auto 12px;
+      border: 1.5px solid var(--ink);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 14px;
+      font-family: var(--mono);
+      font-size: 10px;
+      box-shadow: 0 8px 22px #00000022;
+    }
+    .story-preview-img.original { background: #f7f5ed; color: #171717; }
+    .story-preview-img.midnight { background: #171717; color: #f7f5ed; }
+    .story-preview-img.terminal { background: #0e1b14; color: #aef6b8; }
+    .story-preview-img img {
+      max-height: 118px;
+      max-width: 100%;
+      object-fit: contain;
+      margin: 6px auto;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: var(--lime);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 12px;
+      z-index: 80;
+      box-shadow: 0 8px 24px #00000033;
+      pointer-events: none;
+    }
+
+    .anim-feed {
+      animation: slipFeed 0.42s cubic-bezier(0.22, 0.8, 0.25, 1) both;
+    }
+    @keyframes slipFeed {
+      from { opacity: 0; transform: translateY(-16px) rotate(-1deg); }
+      to { opacity: 1; transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+    @media (max-width: 720px) {
+      .desk-grid { grid-template-columns: 1fr; gap: 24px; }
+      .viewport.desktop .app-body { padding: 24px 20px; }
+      .viewport.desktop .app-header { padding: 14px 20px; }
+      .viewport.desktop h1 { font-size: 38px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="proto-bar" role="region" aria-label="Prototype controls">
+    <div class="proto-badge"><i aria-hidden="true"></i>DESIGN PROTOTYPE · NON-PRODUCTION</div>
+    <div class="proto-controls">
+      <div class="seg" role="group" aria-label="Route">
+        <button data-route="get" aria-pressed="true">/get</button>
+        <button data-route="personality" aria-pressed="false">/personality</button>
+      </div>
+      <div class="seg" role="group" aria-label="Device context">
+        <button data-device="ig_ios" aria-pressed="true">Mobile · IG IAB</button>
+        <button data-device="mob_safari" aria-pressed="false">Mobile · Safari</button>
+        <button data-device="desk_chrome" aria-pressed="false">Desktop · Chrome</button>
+        <button data-device="desk_safari" aria-pressed="false">Desktop · Safari</button>
+      </div>
+      <div class="seg" id="ref-toggle" role="group" aria-label="Referral link state" hidden>
+        <button data-ref="fresh" aria-pressed="true">Fresh visit</button>
+        <button data-ref="collector" aria-pressed="false">?from=collector</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="stage">
+    <div id="viewport" class="viewport">
+      <div id="sim-chrome" class="sim-chrome"></div>
+      <div id="app"></div>
+    </div>
+    <p class="stage-note" id="stage-note">
+      Simulated Instagram iOS in-app browser (WKWebView). Note how Calendar links are intentionally hidden here, while the Pickup Slip &amp; Copy fallback work cleanly. No real emails are sent.
+    </p>
+  </main>
+
+  <div id="overlay-root"></div>
+  <div id="toast-root"></div>
+
+  <script>
+    const CWS_URL = 'https://chromewebstore.google.com/detail/internetreceipt/hcdfeccpnkgknjkcbpjaojkdndnohlmn';
+
+    const CHARACTERS = {
+      collector: {
+        title: 'The Tab Collector',
+        caption: 'Just one more for the collection.',
+        quote: '“I’ll read these later.”',
+        verdict: 'You keep tabs like backup plans. Closing one feels like losing a future version of yourself.',
+        alt: 'A magpie gripping a fan of lime browser tabs'
+      },
+      owl: {
+        title: 'The Night Owl',
+        caption: 'The night is still young.',
+        quote: '“I’m going to bed early.”',
+        verdict: 'You promise an early night and somehow watch the bedroom turn blue. The quiet hours own you.',
+        alt: 'An owl peering over a lime laptop'
+      },
+      rabbit: {
+        title: 'The Rabbit Holer',
+        caption: 'Down another little rabbit hole.',
+        quote: '“One quick question.”',
+        verdict: 'One innocent question turns into a 1978 footnote and a map of a town you’ll never visit.',
+        alt: 'A rabbit diving into a browser window'
+      },
+      regular: {
+        title: 'The Regular',
+        caption: 'Right back where it feels familiar.',
+        quote: '“Just checking in. Again.”',
+        verdict: 'Thirty websites out there, and you still visit the same three like a neighborhood café.',
+        alt: 'A pigeon on a windowsill beside a mug'
+      },
+      diver: {
+        title: 'The Deep Diver',
+        caption: 'A little deeper every time.',
+        quote: '“I’m in the zone.”',
+        verdict: 'When the tab is right, the clock disappears. Zero switching until the thing is actually done.',
+        alt: 'A helmeted explorer among floating browser windows'
+      },
+      explorer: {
+        title: 'The Explorer',
+        caption: 'Always another corner to explore.',
+        quote: '“Where does this link go?”',
+        verdict: 'Every link is a doorway. You rarely land on the same page twice in the same afternoon.',
+        alt: 'A walking compass with hiking boots'
+      },
+      surfer: {
+        title: 'The Channel Surfer',
+        caption: 'Go where the next wave takes you.',
+        quote: '“What else is on?”',
+        verdict: 'Six tabs, constant motion, always half a second away from seeing what else is on.',
+        alt: 'A surfer riding a curled paper receipt'
+      },
+      minimalist: {
+        title: 'The Minimalist',
+        caption: 'One tab, plenty of room.',
+        quote: '“That’s enough internet for today.”',
+        verdict: 'Rare sighting. You open the tab, finish the job, and close the lid without looking back.',
+        alt: 'A tortoise carrying a single lime tab'
+      }
+    };
+
+    const PRECEDENCE = ['collector', 'owl', 'rabbit', 'regular', 'diver', 'explorer', 'surfer', 'minimalist'];
+
+    const PAIR_MATCH = {
+      'collector+collector': 'Double trouble. Neither of you has seen the edge of your tab bar since 2024.',
+      'collector+owl': '64 open tabs at 2:14 am and nobody is sleeping.',
+      'collector+rabbit': 'One “quick lookup” and both of you own a new hobby by Friday.',
+      'collector+regular': 'One hoards new links; the other reloads the same three.',
+      'collector+diver': 'A healthy chaos: 40 tabs waiting patiently outside one focus sprint.',
+      'collector+explorer': 'You find new corners of the web. They promise to read them later.',
+      'collector+surfer': 'Maximum tab velocity, zero closure.',
+      'collector+minimalist': 'One keeps the evidence; the other deletes the crime scene.'
+    };
+
+    // 4 real behavioral axes matching InternetReceipt telemetry (src/samples.ts):
+    // [tabs, focus, variety, night]
+    const PROFILES = {
+      collector:  [ 2.0, -0.5,  0.4,  0.2],
+      owl:        [ 0.1,  0.2, -0.1,  2.0],
+      rabbit:     [ 0.3,  1.6,  1.6,  0.4],
+      regular:    [-0.3, -0.3, -2.0,  0.1],
+      diver:      [-0.5,  2.0, -0.4, -0.3],
+      explorer:   [ 0.4, -0.6,  2.0, -0.5],
+      surfer:     [ 0.3, -2.0,  0.4,  0.2],
+      minimalist: [-2.0,  0.4, -0.6, -0.7]
+    };
+
+    const QUESTIONS = [
+      {
+        key: 'TABS',
+        prompt: 'How many tabs are open on your laptop right now?',
+        options: [
+          { label: '1–3. I close things like an adult.', short: '1–3 tabs', v: [-2, 1, -1, -1] },
+          { label: '5–10. Mostly my usual comfort spots.', short: '5–10 tabs', v: [-1, 0, -2, 0] },
+          { label: '15–25. One link kept leading to another.', short: '15–25 tabs', v: [1, 0, 2, 0] },
+          { label: 'Just favicons. Half are from last night.', short: 'Favicons only', v: [2, -1, 1, 1] }
+        ]
+      },
+      {
+        key: 'HOUR',
+        prompt: 'Someone watches your screen for an hour. What do they see?',
+        options: [
+          { label: 'One tab, locked in, zero switching.', short: '1 tab locked', v: [-1, 2, -1, 0] },
+          { label: 'Twelve links deep into a 1978 footnote.', short: '1978 spiral', v: [0, 2, 2, 1] },
+          { label: 'Flicking between video, chat, and music.', short: 'Rapid flip', v: [1, -2, 0, 0] },
+          { label: 'Ten brand-new websites, zero repeats.', short: '10 new sites', v: [0, -2, 2, -1] }
+        ]
+      },
+      {
+        key: '11:45PM',
+        prompt: 'It’s 11:45 pm. You open Chrome for “one quick thing.”',
+        options: [
+          { label: 'Lid shut by 11:50 pm. Peacefully asleep.', short: 'Shut 11:50p', v: [-2, 1, -1, -2] },
+          { label: 'I check the exact site I closed 90s ago.', short: '90s reflex', v: [0, -1, -2, 0] },
+          { label: 'I save five tabs for tomorrow-me to read.', short: '+5 for tmrw', v: [2, -1, 1, 0] },
+          { label: 'Suddenly it’s 2:10 am and the room is blue.', short: '2:10 am', v: [0, 1, 0, 2] }
+        ]
+      },
+      {
+        key: 'UPDATE',
+        prompt: 'Chrome wants to restart for an update. Instant reaction?',
+        options: [
+          { label: 'Panic. Those 30 tabs are my active memory.', short: 'Tab panic', v: [2, 0, 0, 0] },
+          { label: 'Not at 1:30 am. I’m finally awake.', short: 'Not at 1:30a', v: [0, 1, 0, 2] },
+          { label: 'Sure. I’ll just reopen my usual 3 sites.', short: 'Reopen 3', v: [-1, 1, -2, -1] },
+          { label: 'Clean slate! Fresh room to bounce around.', short: 'Clean slate', v: [-1, -2, 1, -1] }
+        ]
+      }
+    ];
+
+    const TIMINGS = {
+      tonight: { label: 'Tonight · 8 pm', stamp: 'Tonight at 8:00 pm' },
+      tomorrow: { label: 'Tomorrow · 9 am', stamp: 'Tomorrow at 9:00 am' },
+      now: { label: 'Right now', stamp: 'Arriving now' }
+    };
+
+    const state = {
+      route: 'get',
+      device: 'ig_ios',
+      fromRef: null, // null or 'collector'
+      timing: 'tonight',
+      email: '',
+      slipSent: false,
+      emailPreview: false,
+      quizStep: 0,
+      picks: [],
+      stock: 'original',
+      guess: null,
+      showStorySheet: false,
+      inlineSlipSent: false
+    };
+
+    let toastTimer;
+    function toast(msg) {
+      const root = document.getElementById('toast-root');
+      root.innerHTML = `<div class="toast" role="status">${escapeHtml(msg)}</div>`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { root.innerHTML = ''; }, 2400);
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function maskEmail(email) {
+      const clean = (email || 'you@example.com').trim();
+      const [user, dom = 'example.com'] = clean.split('@');
+      return `${user.slice(0, 1)}***@${dom}`;
+    }
+
+    function scoreQuiz(picks) {
+      const vec = [0, 0, 0, 0];
+      picks.forEach((optIdx, qIdx) => {
+        const v = QUESTIONS[qIdx].options[optIdx].v;
+        for (let d = 0; d < 4; d++) vec[d] += v[d];
+      });
+      const scores = Object.fromEntries(PRECEDENCE.map(id => {
+        const p = PROFILES[id];
+        const normP = Math.hypot(...p);
+        const dot = vec.reduce((sum, val, i) => sum + val * (p[i] / normP), 0);
+        return [id, dot];
+      }));
+      const ranked = [...PRECEDENCE].sort((a, b) => {
+        const diff = scores[b] - scores[a];
+        if (Math.abs(diff) > 1e-9) return diff;
+        return PRECEDENCE.indexOf(a) - PRECEDENCE.indexOf(b);
+      });
+      return { winner: ranked[0], vec };
+    }
+
+    function getPairLine(a, b) {
+      if (!b) return null;
+      const key = `${b}+${a}`;
+      return PAIR_MATCH[key] || `Two different internet creatures. Compare real receipts after 30 minutes.`;
+    }
+
+    function updateChrome() {
+      const vp = document.getElementById('viewport');
+      const isDesk = state.device.startsWith('desk_');
+      vp.classList.toggle('desktop', isDesk);
+
+      const urlPath = state.route === 'get'
+        ? (state.guess ? `internetreceipt.app/get?guess=${state.guess}` : 'internetreceipt.app/get')
+        : (state.fromRef ? `internetreceipt.app/personality?from=${state.fromRef}` : 'internetreceipt.app/personality');
+
+      const chrome = document.getElementById('sim-chrome');
+      const labels = {
+        ig_ios: ['×  Instagram', '···'],
+        mob_safari: ['AA', '↻'],
+        desk_chrome: ['● ● ●  Chrome', '+'],
+        desk_safari: ['● ● ●  Safari', '↻']
+      };
+      chrome.className = 'sim-chrome' + (state.device === 'mob_safari' || state.device === 'desk_safari' ? ' safari' : '');
+      chrome.innerHTML = `<span>${labels[state.device][0]}</span><span class="sim-url">${escapeHtml(urlPath)}</span><span>${labels[state.device][1]}</span>`;
+
+      const notes = {
+        ig_ios: 'Simulated Instagram iOS WKWebView. Calendar links (.ics / Google Calendar) are hidden here because they break in WKWebView; the Pickup Slip & Copy fallback work natively.',
+        mob_safari: 'Simulated iOS Safari. Notice the progressive-enhancement Calendar reminder appears here, and Story cards can use native navigator.share({ files }).',
+        desk_chrome: 'Simulated Desktop Chrome (also Arc/Brave/Edge/Vivaldi). Direct 1-click install with UTM params + calm "Read your browsing history" pre-inoculation.',
+        desk_safari: 'Simulated Desktop Safari / Firefox. Honest detection instead of a broken install button. The primary action copies the link for Chrome.'
+      };
+      document.getElementById('stage-note').textContent = notes[state.device];
+      document.getElementById('ref-toggle').hidden = state.route !== 'personality';
+    }
+
+    function renderHeader(rightHtml) {
+      return `
+        <header class="app-header">
+          <div class="wordmark">
+            <img src="../public/assets/icon-128.png" width="24" height="24" alt="" />
+            InternetReceipt
+          </div>
+          ${rightHtml}
+        </header>`;
+    }
+
+    function renderEmailDrawer(guessId) {
+      const char = guessId ? CHARACTERS[guessId] : null;
+      const subject = char
+        ? `Are you really ${char.title}? Your laptop link`
+        : 'Your InternetReceipt pickup slip';
+      const utmMedium = `email_${state.timing}`;
+      const utmCamp = char ? `quiz_${guessId}` : 'direct_get';
+      return `
+        <div class="drawer anim-feed">
+          <div class="drawer-head">
+            <div><b>From:</b> InternetReceipt &lt;slip@internetreceipt.app&gt;</div>
+            <div><b>Subject:</b> ${escapeHtml(subject)}</div>
+            <div><b>Scheduled:</b> ${escapeHtml(TIMINGS[state.timing].stamp)} (simulated)</div>
+          </div>
+          <div><strong>InternetReceipt</strong> · DESKTOP PICKUP SLIP</div>
+          <hr class="slip-rule" />
+          <p style="margin:6px 0 10px">You asked us to drop this off when you’re back on your laptop.${char ? `<br/><br/><strong>Your quiz guess:</strong> ${escapeHtml(char.title)}<br/>Let’s see if 30 minutes of real tabs agree.` : ''}</p>
+          <button class="btn btn-primary" style="min-height:42px;font-size:13px" data-action="sim-go">Open in Chrome Web Store →</button>
+          <div style="font-size:10.5px;opacity:.65;margin-top:6px">/go?m=${utmMedium}&amp;g=${guessId || 'none'} → CWS?utm_campaign=${utmCamp}</div>
+          <hr class="slip-rule" />
+          <p style="margin:0;font-size:11px;color:var(--quiet)">
+            Chrome will say “Read your browsing history.” We never read past history or incognito, and tracking stays OFF until you click Start tracking.
+            <br/><br/>One email. No list. Nothing stored.
+          </p>
+        </div>`;
+    }
+
+    function renderGet() {
+      const isDeskChrome = state.device === 'desk_chrome';
+      const isDeskSafari = state.device === 'desk_safari';
+      const isSafariMob = state.device === 'mob_safari';
+      const headerRight = `<button class="header-meta link" data-action="go-quiz">15s quiz ↗</button>`;
+
+      if (isDeskChrome) {
+        return renderHeader(headerRight) + `
+          <div class="app-body">
+            <div class="desk-grid">
+              <div>
+                ${state.guess ? `<div class="lime-badge">Testing prediction: ${escapeHtml(CHARACTERS[state.guess].title)}</div>` : ''}
+                <h1>Your laptop<br/>is ready.</h1>
+                <p class="lede">One click to add InternetReceipt to Chrome. Everything stays on this computer.</p>
+                <button class="btn btn-primary" style="max-width:300px" data-action="sim-cws">Add to Chrome for free</button>
+                <p class="mono-note" style="margin-top:12px">Free · Works offline · No account</p>
+              </div>
+              <div class="slip-card">
+                <div style="text-align:center;font-weight:700">Before you click install</div>
+                <hr class="slip-rule" />
+                <p style="font-size:13.5px;line-height:1.5;margin:0">
+                  Chrome will ask to <strong>“Read your browsing history.”</strong>
+                  We never read past history or incognito windows.
+                </p>
+                <hr class="slip-rule" />
+                <div class="receipt-line"><span>Tracking on install</span><i></i><strong>OFF</strong></div>
+                <div class="receipt-line"><span>Starts when you click</span><i></i><strong>Start tracking</strong></div>
+                <div class="receipt-line"><span>First personality</span><i></i><strong>30m &amp; 3 sites</strong></div>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      if (isDeskSafari) {
+        return renderHeader(headerRight) + `
+          <div class="app-body">
+            <div class="desk-grid">
+              <div>
+                <h1>Built for<br/>Chrome.</h1>
+                <p class="lede">Also runs on Arc, Brave, Edge, and Vivaldi. Copy this link and paste it there to install in one click.</p>
+                <button class="btn btn-primary" style="max-width:300px" data-action="copy-link">Copy link for Chrome</button>
+                <div style="margin-top:14px;display:flex;gap:18px;flex-wrap:wrap">
+                  <button class="inline-link" data-action="sim-cws">View Chrome Web Store ↗</button>
+                  <button class="inline-link" data-action="go-quiz">Try the 15s quiz ↗</button>
+                </div>
+              </div>
+              <div class="inoculation" style="margin-top:0">
+                <strong>Privacy receipt</strong>
+                Account required: No<br/>
+                Past history read: No<br/>
+                Incognito tracked: No<br/>
+                Data stored: Your browser
+              </div>
+            </div>
+          </div>`;
+      }
+
+      // Mobile states (IG IAB or Mobile Safari)
+      const slipContent = state.slipSent ? `
+        <div class="slip-card anim-feed">
+          <div class="red-stamp">PRINTED</div>
+          <div style="font-weight:700;font-size:21px;letter-spacing:-0.03em">Pickup slip queued.</div>
+          <hr class="slip-rule" />
+          <div class="receipt-line"><span>Arrival</span><i></i><strong>${escapeHtml(TIMINGS[state.timing].stamp)}</strong></div>
+          <div class="receipt-line"><span>Destination</span><i></i><strong>${escapeHtml(maskEmail(state.email))}</strong></div>
+          <div class="receipt-line"><span>Cost</span><i></i><strong>Free</strong></div>
+          <div class="receipt-line"><span>Stored in DB</span><i></i><strong>0 emails</strong></div>
+          <hr class="slip-rule" />
+          <p class="mono-note" style="margin:0">Handed to our courier and erased from this page.</p>
+          <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
+            <button class="inline-link" data-action="toggle-email">${state.emailPreview ? 'Hide' : 'Preview'} scheduled email</button>
+            <button class="inline-link" data-action="reset-slip">Edit</button>
+          </div>
+        </div>
+        ${state.emailPreview ? renderEmailDrawer(state.guess) : ''}
+        <p class="mono-note" style="text-align:center;margin-top:18px">
+          Got 15 seconds? <button class="inline-link" data-action="go-quiz">Guess your browsing personality ↗</button>
+        </p>
+      ` : `
+        <div class="slip-card">
+          <div style="font-family:var(--mono);font-size:11px;display:flex;justify-content:space-between">
+            <strong>InternetReceipt</strong><span>PICKUP SLIP · DESKTOP</span>
+          </div>
+          ${state.guess ? `<div style="margin-top:8px"><span class="lime-badge" style="margin-bottom:0">Bet: ${escapeHtml(CHARACTERS[state.guess].title)}</span></div>` : ''}
+          <hr class="slip-rule" />
+          <span class="timing-label">When should it arrive?</span>
+          <div class="pills" role="radiogroup" aria-label="Reminder time">
+            ${Object.entries(TIMINGS).map(([k, v]) => `
+              <button class="pill" role="radio" aria-checked="${state.timing === k}" aria-pressed="${state.timing === k}" data-action="set-timing" data-timing="${k}">${escapeHtml(v.label)}</button>
+            `).join('')}
+          </div>
+          <input class="email-input" id="slip-email" type="email" inputmode="email" placeholder="you@example.com" value="${escapeHtml(state.email)}" aria-label="Your email address" />
+          <button class="btn btn-primary" data-action="send-slip">Print pickup slip</button>
+          <p class="mono-note" style="margin:10px 0 0;text-align:center">Sent once. Never stored. No mailing list.</p>
+        </div>
+
+        <div class="divider-label">OR NO EMAIL</div>
+        <div class="secondary-stack">
+          <button class="btn btn-ghost" data-action="native-share">Send via Share / Notes / WhatsApp ↗</button>
+          <button class="btn btn-ghost" data-action="copy-link">Copy link (internetreceipt.app/get)</button>
+          ${isSafariMob ? `<button class="btn btn-ghost" data-action="sim-cal">Add calendar reminder (.ics)</button>` : ''}
+        </div>
+        <p class="mono-note" style="text-align:center;margin:18px 0 0">
+          Just browsing? <button class="inline-link" style="font-size:11.5px" data-action="sim-cws">Chrome Web Store listing ↗</button>
+        </p>
+      `;
+
+      return renderHeader(headerRight) + `
+        <div class="app-body">
+          <h1>Save this for<br/>your laptop.</h1>
+          <p class="lede">Chrome extensions can’t run on phones. We’ll remind you once you’re at your desk.</p>
+          ${slipContent}
+        </div>`;
+    }
+
+    function renderPersonality() {
+      const done = state.picks.length === QUESTIONS.length;
+      if (!done) {
+        const q = QUESTIONS[state.quizStep];
+        const headerRight = `<span class="header-meta">0${state.quizStep + 1} / 04</span>`;
+        const refBanner = state.fromRef
+          ? `<div class="lime-badge">Your friend got ${escapeHtml(CHARACTERS[state.fromRef].title)} · What are you?</div>`
+          : '';
+        return renderHeader(headerRight) + `
+          <div class="app-body">
+            ${state.quizStep === 0 ? `
+              ${refBanner}
+              <h1 style="font-size:${state.device.startsWith('desk_') ? '48px' : '34px'}">Which internet<br/>creature are you?</h1>
+              <p class="lede" style="margin:8px 0 10px">4 honest questions. 15 seconds. No email.</p>
+            ` : `
+              <button class="inline-link" data-action="quiz-back" style="margin-bottom:6px">← Back</button>
+            `}
+            <div class="quiz-progress" aria-hidden="true">
+              ${QUESTIONS.map((_, i) => `<i class="${i <= state.quizStep ? 'on' : ''}"></i>`).join('')}
+            </div>
+            <div class="q-kicker">
+              <span>Q${state.quizStep + 1} · ${q.key}</span>
+              <span>tap to print line</span>
+            </div>
+            <h2 class="q-prompt">${escapeHtml(q.prompt)}</h2>
+            <div class="answers">
+              ${q.options.map((opt, idx) => `
+                <button class="answer-btn" data-action="pick" data-idx="${idx}">
+                  <span>${escapeHtml(opt.label)}</span>
+                  <span class="answer-key">${'ABCD'[idx]}</span>
+                </button>
+              `).join('')}
+            </div>
+            <div class="live-tape">
+              <div class="live-tape-title"><span>LIVE RECEIPT TAPE</span><span>${state.picks.length}/4</span></div>
+              ${state.picks.length === 0
+                ? `<div style="opacity:.45">Waiting for your first confession…</div>`
+                : state.picks.map((pIdx, qi) => `
+                    <div class="receipt-line" style="line-height:1.6;font-size:11px">
+                      <span>${QUESTIONS[qi].key}</span><i></i><strong>${escapeHtml(QUESTIONS[qi].options[pIdx].short)}</strong>
+                    </div>`).join('')
+              }
+            </div>
+          </div>`;
+      }
+
+      // Result receipt!
+      const { winner } = scoreQuiz(state.picks);
+      const char = CHARACTERS[winner];
+      const pairLine = getPairLine(winner, state.fromRef);
+      const isDeskChrome = state.device === 'desk_chrome';
+      const headerRight = `<button class="header-meta link" data-action="quiz-retake">Retake</button>`;
+
+      return renderHeader(headerRight) + `
+        <div class="app-body">
+          <div class="slip-card ${state.stock} anim-feed" style="text-align:center">
+            <div style="font-family:var(--mono);font-size:11px;display:flex;justify-content:space-between;opacity:.85">
+              <strong>InternetReceipt</strong><span>QUIZ ESTIMATE</span>
+            </div>
+            <hr class="slip-rule" />
+            <img class="result-art" src="../public/assets/${winner}-${state.stock}.png" alt="${escapeHtml(char.alt)}" />
+            <p class="result-quote">${escapeHtml(char.quote)}</p>
+            <div class="char-stamp">${escapeHtml(char.title)}</div>
+            <p class="result-verdict">${escapeHtml(char.verdict)}</p>
+            <hr class="slip-rule" />
+            <div style="text-align:left">
+              ${state.picks.map((pIdx, qi) => `
+                <div class="receipt-line">
+                  <span>${QUESTIONS[qi].key}</span><i></i><strong>${escapeHtml(QUESTIONS[qi].options[pIdx].short)}</strong>
+                </div>`).join('')}
+              ${pairLine ? `
+                <hr class="slip-rule" />
+                <div style="font-family:var(--mono);font-size:11px;line-height:1.45">
+                  <strong>PAIR MATCH · You + ${escapeHtml(CHARACTERS[state.fromRef].title)}</strong><br/>
+                  ${escapeHtml(pairLine)}
+                </div>` : ''}
+            </div>
+            <hr class="slip-rule" />
+            <div class="mono-note">Predicted by quiz · Not real browsing data</div>
+          </div>
+
+          <div class="stock-row" role="group" aria-label="Paper stock">
+            ${['original', 'midnight', 'terminal'].map(s => `
+              <button aria-pressed="${state.stock === s}" data-action="set-stock" data-stock="${s}">${s[0].toUpperCase() + s.slice(1)}</button>
+            `).join('')}
+          </div>
+
+          <div class="secondary-stack">
+            <button class="btn btn-dark" data-action="open-story">Share Story card (1080×1920)</button>
+            <button class="btn btn-ghost" data-action="challenge-friend">Challenge a friend (?from=${winner}) ↗</button>
+          </div>
+
+          <div class="divider-label">PROVE IT</div>
+
+          <div>
+            <h2 style="margin:0 0 6px;font-size:24px;letter-spacing:-0.035em">Think Chrome agrees?</h2>
+            <p style="margin:0 0 14px;font-size:14.5px;line-height:1.42;color:#2f2d27">
+              You guessed <strong>${escapeHtml(char.title)}</strong>. Let’s see what 30 minutes of real tabs actually print.
+            </p>
+            ${isDeskChrome ? `
+              <button class="btn btn-primary" data-action="sim-cws">Test it on real tabs. Add to Chrome</button>
+            ` : state.inlineSlipSent ? `
+              <div class="inoculation anim-feed" style="margin-top:0">
+                <strong>Queued · ${escapeHtml(TIMINGS[state.timing].stamp)}</strong>
+                We’ll drop off your laptop link with your <em>${escapeHtml(char.title)}</em> bet attached. Nothing stored.
+              </div>
+            ` : `
+              <div class="pills">
+                ${Object.entries(TIMINGS).map(([k, v]) => `
+                  <button class="pill" aria-pressed="${state.timing === k}" data-action="set-timing" data-timing="${k}">${escapeHtml(v.label)}</button>
+                `).join('')}
+              </div>
+              <input class="email-input" id="inline-email" type="email" inputmode="email" placeholder="you@example.com" value="${escapeHtml(state.email)}" aria-label="Your email for laptop reminder" />
+              <button class="btn btn-primary" data-action="send-inline-slip">Send my laptop bet</button>
+              <p class="mono-note" style="margin:8px 0 0;text-align:center">
+                Sent once. Never stored. Or <button class="inline-link" style="font-size:11.5px" data-action="go-get-guess" data-guess="${winner}">open /get without email ↗</button>
+              </p>
+            `}
+          </div>
+        </div>`;
+    }
+
+    function renderOverlay() {
+      const root = document.getElementById('overlay-root');
+      if (!state.showStorySheet || state.picks.length < QUESTIONS.length) {
+        root.innerHTML = '';
+        return;
+      }
+      const { winner } = scoreQuiz(state.picks);
+      const char = CHARACTERS[winner];
+      const isIgIos = state.device === 'ig_ios';
+      root.innerHTML = `
+        <div class="story-overlay" data-action="close-story">
+          <div class="story-sheet" role="dialog" aria-modal="true" aria-label="Shareable Story Card preview">
+            <div style="font-family:var(--mono);font-size:11px;color:var(--quiet)">
+              ${isIgIos ? 'INSTAGRAM iOS SAFE SAVE (NO &lt;a download&gt;)' : '1080×1920 STORY CARD PREVIEW'}
+            </div>
+            <div class="story-preview-img ${state.stock}">
+              <div><strong>InternetReceipt</strong><br/><span style="opacity:.65">QUIZ ESTIMATE</span></div>
+              <div>
+                <img src="../public/assets/${winner}-${state.stock}.png" alt="" />
+                <div style="font-weight:700;font-size:13px;margin-top:4px">${escapeHtml(char.title)}</div>
+                <div style="opacity:.8;margin-top:3px">${escapeHtml(char.caption)}</div>
+              </div>
+              <div style="border-top:1px dashed currentColor;padding-top:6px;opacity:.75">
+                internetreceipt.app/personality
+              </div>
+            </div>
+            <p class="mono-note" style="margin:0 0 12px">
+              ${isIgIos
+                ? 'Long-press the image above → Save to Photos, then drop it into your Instagram Story.'
+                : 'Uses navigator.share({ files }) on mobile Safari/Chrome, or downloads PNG on desktop.'}
+            </p>
+            <div class="secondary-stack">
+              <button class="btn btn-primary" style="min-height:44px;font-size:14px" data-action="copy-story-caption">Copy Story caption &amp; link</button>
+              <button class="btn btn-ghost" style="min-height:38px" data-action="close-story">Close</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function render() {
+      updateChrome();
+      document.getElementById('app').innerHTML = state.route === 'get' ? renderGet() : renderPersonality();
+      renderOverlay();
+      document.querySelectorAll('[data-route]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.route === state.route)));
+      document.querySelectorAll('[data-device]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.device === state.device)));
+      document.querySelectorAll('[data-ref]').forEach(b => {
+        const active = (b.dataset.ref === 'fresh' && !state.fromRef) || b.dataset.ref === state.fromRef;
+        b.setAttribute('aria-pressed', String(active));
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      const target = e.target.closest('button, [data-action]');
+      if (!target) return;
+
+      if (target.dataset.route) {
+        state.route = target.dataset.route;
+        state.showStorySheet = false;
+        render();
+        return;
+      }
+      if (target.dataset.device) {
+        state.device = target.dataset.device;
+        render();
+        return;
+      }
+      if (target.dataset.ref) {
+        state.fromRef = target.dataset.ref === 'fresh' ? null : target.dataset.ref;
+        render();
+        return;
+      }
+
+      const act = target.dataset.action;
+      if (act === 'close-story' && e.target !== target && target.classList.contains('story-overlay')) return;
+
+      switch (act) {
+        case 'set-timing':
+          state.timing = target.dataset.timing;
+          render();
+          break;
+        case 'send-slip': {
+          const inp = document.getElementById('slip-email');
+          if (inp) state.email = inp.value;
+          state.slipSent = true;
+          state.emailPreview = false;
+          render();
+          toast('Simulated: scheduled via /api/remind');
+          break;
+        }
+        case 'reset-slip':
+          state.slipSent = false;
+          state.emailPreview = false;
+          render();
+          break;
+        case 'toggle-email':
+          state.emailPreview = !state.emailPreview;
+          render();
+          break;
+        case 'copy-link':
+          toast('Copied: internetreceipt.app/get');
+          break;
+        case 'native-share':
+          toast('Opens navigator.share() with laptop note');
+          break;
+        case 'sim-cal':
+          toast('Downloads InternetReceipt.ics (non-IAB only)');
+          break;
+        case 'sim-cws':
+        case 'sim-go':
+          toast('Redirects to CWS with UTM attribution');
+          window.open(CWS_URL, '_blank', 'noopener,noreferrer');
+          break;
+        case 'go-quiz':
+          state.route = 'personality';
+          render();
+          break;
+        case 'go-get-guess':
+          state.guess = target.dataset.guess;
+          state.route = 'get';
+          state.slipSent = false;
+          render();
+          break;
+        case 'pick': {
+          const idx = Number(target.dataset.idx);
+          state.picks = [...state.picks.slice(0, state.quizStep), idx];
+          state.quizStep = state.picks.length;
+          state.inlineSlipSent = false;
+          render();
+          break;
+        }
+        case 'quiz-back':
+          if (state.quizStep > 0) {
+            state.quizStep -= 1;
+            state.picks = state.picks.slice(0, state.quizStep);
+            render();
+          }
+          break;
+        case 'quiz-retake':
+          state.quizStep = 0;
+          state.picks = [];
+          state.inlineSlipSent = false;
+          state.showStorySheet = false;
+          render();
+          break;
+        case 'set-stock':
+          state.stock = target.dataset.stock;
+          render();
+          break;
+        case 'open-story':
+          state.showStorySheet = true;
+          render();
+          break;
+        case 'close-story':
+          state.showStorySheet = false;
+          render();
+          break;
+        case 'copy-story-caption':
+          toast('Copied caption + ?from= referral link');
+          break;
+        case 'challenge-friend':
+          toast('Copied friend link with ?from= your creature');
+          break;
+        case 'send-inline-slip': {
+          const inp = document.getElementById('inline-email');
+          if (inp) state.email = inp.value;
+          state.inlineSlipSent = true;
+          render();
+          toast('Simulated: scheduled bet email queued');
+          break;
+        }
+      }
+    });
+
+    document.addEventListener('input', (e) => {
+      if (e.target.id === 'slip-email' || e.target.id === 'inline-email') {
+        state.email = e.target.value;
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

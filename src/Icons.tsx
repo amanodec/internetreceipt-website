@@ -30,6 +30,31 @@ const icons = {
       <path d="m15 15 6 6M7 10h6M10 7v6" />
     </>
   ),
+  share: (
+    <>
+      <path d="M12 15V3m-5 5 5-5 5 5" />
+      <path d="M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6" />
+    </>
+  ),
+  copy: (
+    <>
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </>
+  ),
+  check: <path d="m4 12.5 5 5L20 6.5" />,
+  calendar: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+    </>
+  ),
+  laptop: (
+    <>
+      <rect x="4" y="5" width="16" height="11" rx="1.5" />
+      <path d="M2 19h20" />
+    </>
+  ),
 }
 
 export function Icon({ name, size = 20 }: { name: keyof typeof icons; size?: number }) {

@@ -1,6 +1,7 @@
 @import 'tailwindcss' source('.');
 @import './printer.css';
 @import './dialogs.css';
+@import './conversion.css';
 
 @font-face {
   font-family: Geist;

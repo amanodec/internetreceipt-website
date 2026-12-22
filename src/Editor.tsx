@@ -1,4 +1,8 @@
 import { useEffect, useState, type CSSProperties } from 'react'
+import { useDevice } from './device'
+import { storeUrl } from './links'
+import { track } from './metrics'
+import { sharePngFile } from './share'
 import { type Day } from './samples'
 import { formats, renderSample, stocks, type Format, type Stock } from './print'
 import { Icon } from './Icons'
@@ -42,6 +46,7 @@ function PrintLayers({ proof, format }: { proof: Proof; format: Format }) {
 }
 
 export default function Editor({ day, torn }: { day: Day; torn: boolean }) {
+  const device = useDevice()
   const [stock, setStock] = useState<Stock>('Original')
   const [format, setFormat] = useState<Format>('Portrait')
   const [names, setNames] = useState<string[]>([])
@@ -49,12 +54,16 @@ export default function Editor({ day, torn }: { day: Day; torn: boolean }) {
   const [result, setResult] = useState<Proof | null>(null)
   const [stamp, setStamp] = useState(0)
   const [zoomed, setZoomed] = useState(false)
+  const [holdMode, setHoldMode] = useState(false)
   const [failed, setFailed] = useState(false)
   const [retry, setRetry] = useState(0)
   const content = JSON.stringify([day.id, format, personality, names, retry])
   const key = stock + content
   const proof = result?.key === key ? result : null
   const preview = result?.content === content ? result : null
+  const isIgIos = device.ready && device.isIAB && device.isIOS
+  const useDesktopInstall = !device.ready || device.isDesktopChromium
+  const bridgeHref = useDesktopInstall ? storeUrl('website', 'editor_bridge') : '/get?src=editor_bridge'
 
   useEffect(() => {
     let stale = false
@@ -215,18 +224,53 @@ export default function Editor({ day, torn }: { day: Day; torn: boolean }) {
           {stamp > 0 && <span key={stamp}>Sample download requested.</span>}
         </div>
         {proof ? (
-          <a
-            className="button primary"
-            href={proof.url}
-            download="InternetReceipt-fictional-sample.png"
-            onClick={() => setStamp((n) => n + 1)}
-          >
-            <Icon name="download" />
-            Save sample PNG
-          </a>
+          isIgIos || holdMode ? (
+            <div className="hold-banner" role="status">
+              <strong>Press and hold the preview above</strong> → Save to Photos to keep this sample.
+            </div>
+          ) : device.ready && device.isMobile && !device.isIAB ? (
+            <button
+              type="button"
+              className="button primary"
+              onClick={async () => {
+                const res = await sharePngFile({
+                  dataUrl: proof.url,
+                  filename: 'InternetReceipt-fictional-sample.png',
+                  title: 'InternetReceipt fictional sample',
+                  text: 'A fictional sample receipt from InternetReceipt.',
+                  isIAB: device.isIAB,
+                })
+                if (res === 'shared') setStamp((n) => n + 1)
+                else if (res === 'fallback') setHoldMode(true)
+              }}
+            >
+              <Icon name="share" size={19} />
+              Share sample PNG
+            </button>
+          ) : (
+            <a
+              className="button primary"
+              href={proof.url}
+              download="InternetReceipt-fictional-sample.png"
+              onClick={() => setStamp((n) => n + 1)}
+            >
+              <Icon name="download" />
+              Save sample PNG
+            </a>
+          )
         ) : (
           <div className="button invisible" aria-hidden="true" />
         )}
+        <a
+          className="modal-bridge"
+          href={bridgeHref}
+          onClick={() => {
+            if (useDesktopInstall) track('cws_click', { source: 'editor_bridge' })
+          }}
+        >
+          {useDesktopInstall ? 'Want to print your real day? Add to Chrome' : 'Want to print your real day? Save for desktop'}{' '}
+          <Icon name="diagonal" size={14} />
+        </a>
       </div>
     </div>
   )

@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
+import { useDevice } from './device'
 import { Icon } from './Icons'
+import { storeUrl } from './links'
+import { track } from './metrics'
 import { duration } from './samples'
 
 const rhythm = [154, 180, 142, 246, 176, 96, 128]
@@ -47,6 +50,9 @@ function WeekInk({ page }: { page: number }) {
 
 export default function Wrapped() {
   const [page, setPage] = useState(0)
+  const device = useDevice()
+  const useDesktopInstall = !device.ready || device.isDesktopChromium
+  const bridgeHref = useDesktopInstall ? storeUrl('website', 'wrapped_bridge') : '/get?src=wrapped_bridge'
   function turn(direction: number) {
     setPage((previous) => Math.max(0, previous + direction) % titles.length)
   }
@@ -110,15 +116,27 @@ export default function Wrapped() {
             </>
           )}
           {page === 3 && (
-            <div className="mini">
-              <b>InternetReceipt</b>
-              <p>Dec 7–13, 2026</p>
-              <strong>{weeklyTotal}</strong>
-              <p>Est. browsing time</p>
-              <p>242 tabs opened</p>
-              <p>32 sites · 7 days</p>
-              <small>Fictional sample</small>
-            </div>
+            <>
+              <div className="mini">
+                <b>InternetReceipt</b>
+                <p>Dec 7–13, 2026</p>
+                <strong>{weeklyTotal}</strong>
+                <p>Est. browsing time</p>
+                <p>242 tabs opened</p>
+                <p>32 sites · 7 days</p>
+                <small>Fictional sample</small>
+              </div>
+              <a
+                className="text-link wrapped-bridge"
+                href={bridgeHref}
+                onClick={() => {
+                  if (useDesktopInstall) track('cws_click', { source: 'wrapped_bridge' })
+                }}
+              >
+                {useDesktopInstall ? 'See your real week on Chrome' : 'Save for desktop to see your real week'}{' '}
+                <Icon name="diagonal" size={14} />
+              </a>
+            </>
           )}
         </div>
       </div>

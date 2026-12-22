@@ -19,7 +19,9 @@ export function Privacy() {
       </p>
       <aside>
         These details describe the InternetReceipt extension. This website is hosted on Cloudflare
-        Pages. It uses fictional samples and has no analytics or access to your browsing activity.
+        Pages. Interactive samples and the personality quiz run locally in your browser with no
+        access to your browsing activity and no cookies or personal identifiers. Optional
+        cookie-free aggregate counts help us measure which links work.
       </aside>
       <section>
         <h2>Privacy questions</h2>
