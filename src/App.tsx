@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { characters } from './characters'
 import { useDevice } from './device'
 import { days } from './samples'
@@ -9,9 +9,8 @@ import { Printer, Line } from './Printer'
 import { Icon } from './Icons'
 import { storeUrl } from './links'
 import { track } from './metrics'
-
-const Editor = lazy(() => import('./Editor'))
-const Wrapped = lazy(() => import('./Wrapped'))
+import Editor from './Editor'
+import Wrapped from './Wrapped'
 
 function Logo() {
   return (
@@ -49,15 +48,7 @@ function Modal({ children, close }: { children: ReactNode; close: () => void }) 
         >
           <Icon name="close" />
         </button>
-        <Suspense
-          fallback={
-            <p className="p-12" role="status">
-              Loading sample…
-            </p>
-          }
-        >
-          {children}
-        </Suspense>
+        {children}
       </div>
     </dialog>
   )
