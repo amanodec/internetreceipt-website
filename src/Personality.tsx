@@ -12,6 +12,8 @@ import {
   QUOTES,
   VERDICTS,
   pairMatch,
+  personalityLabel,
+  quizDisclosure,
   parseCharacterId,
   scoreQuiz,
 } from './quiz'
@@ -48,7 +50,7 @@ function CardModal({
 }) {
   const link = useCampaignLink()
   const ref = useRef<HTMLDialogElement>(null)
-  const [format, setFormat] = useState<Format>(isMobile ? 'Story' : 'Portrait')
+  const [format, setFormat] = useState<Format>('Story')
   const [proof, setProof] = useState<{ url: string; alt: string } | null>(null)
   const [failed, setFailed] = useState(false)
   const [status, setStatus] = useState('')
@@ -66,6 +68,7 @@ function CardModal({
 
   useEffect(() => {
     let stale = false
+    setProof(null)
     setFailed(false)
     setShowHoldHint(false)
     renderQuizCard({ id, picks, stock, format, friendId, hostLabel }).then(
@@ -82,10 +85,11 @@ function CardModal({
   }, [id, picks, stock, format, friendId, hostLabel])
 
   const referralUrl = link(`${hostOrigin}/personality?from=${id}`)
-  const caption = `I got ${characters[id].title} on the InternetReceipt tab audit (quiz estimate). What are you? ${referralUrl}`
+  const caption = `I got ${characters[id].title} on the InternetReceipt quiz. Who are you online? ${referralUrl}`
 
   async function handleShareCard() {
     if (!proof) return
+    setStatus('')
     const result = await sharePngFile({
       dataUrl: proof.url,
       filename: `InternetReceipt-${id}.png`,
@@ -95,29 +99,26 @@ function CardModal({
     })
     if (result === 'shared') {
       rip(14)
-      setStatus('Card shared.')
       track('card_save', { source: `share_${format.toLowerCase()}` })
     } else if (result === 'fallback') {
       setShowHoldHint(true)
-      setStatus('Press and hold the image to save it to Photos.')
       track('card_save', { source: `hold_${format.toLowerCase()}` })
     }
   }
 
   async function handleCopyCaption() {
+    setStatus('')
     const ok = await copyText(caption)
     setManualCaption(!ok)
     setCopied(ok)
-    if (!ok) {
-      setStatus('')
-      return
-    }
+    if (!ok) return
     setStatus('Caption and friend link copied.')
     track('friend_share', { source: 'card_caption_copy' })
     window.setTimeout(() => setCopied(false), 2200)
   }
 
-  const showDirectDownload = !isMobile || (!isIAB && !isIOS)
+  const showShare = isMobile && !isIAB && !showHoldHint
+  const showDownload = !isMobile || !isIOS
 
   return (
     <dialog
@@ -141,10 +142,10 @@ function CardModal({
 
         <div className="card-sheet-head">
           <h2 id="card-dialog-title">Your result card</h2>
-          <p className="micro-note">
-            {isIAB && isIOS
-              ? 'Press and hold the image below to save it to Photos.'
-              : 'Sized cleanly for Stories, feeds, or group chats.'}
+          <p className="micro-note" role="status">
+            {isIAB || showHoldHint
+              ? 'Press and hold to save the card, or take a screenshot.'
+              : 'Choose a format and paper for your receipt.'}
           </p>
         </div>
 
@@ -164,13 +165,6 @@ function CardModal({
             </p>
           )}
         </div>
-
-        {(showHoldHint || (isIAB && isIOS)) && (
-          <p className="hold-banner" role="status">
-            <strong>Instagram tip:</strong> Press and hold the receipt above → Save to Photos, then
-            drop it in your Story.
-          </p>
-        )}
 
         <div className="card-switches">
           <div className="pill-group" role="group" aria-label="Card format">
@@ -200,7 +194,7 @@ function CardModal({
         </div>
 
         <div className="card-actions">
-          {isMobile && !isIAB ? (
+          {showShare ? (
             <button
               type="button"
               className="button primary get-full"
@@ -210,14 +204,16 @@ function CardModal({
               <Icon name="share" size={19} />
               Share {format} card
             </button>
-          ) : showDirectDownload && proof ? (
+          ) : showDownload ? (
             <a
               className="button primary get-full"
-              href={proof.url}
+              aria-disabled={!proof}
+              href={proof?.url}
               download={`InternetReceipt-${id}-${format.toLowerCase()}.png`}
               onClick={() => {
+                if (!proof) return
                 rip(14)
-                setStatus('PNG download started.')
+                setStatus('Check your downloads for the card.')
                 track('card_save', { source: `dl_${format.toLowerCase()}` })
               }}
             >
@@ -232,11 +228,11 @@ function CardModal({
               onClick={() => void handleCopyCaption()}
             >
               <Icon name={copied ? 'check' : 'copy'} size={19} />
-              {copied ? 'Caption & link copied ✓' : 'Copy Story caption & link'}
+              {copied ? 'Caption & link copied ✓' : 'Copy caption & link'}
             </button>
           )}
 
-          {!(isMobile && isIAB && isIOS) && (
+          {(showShare || showDownload) && (
             <button
               type="button"
               className="button secondary-ghost get-full"
@@ -257,7 +253,7 @@ function CardModal({
   )
 }
 
-export default function Personality() {
+export default function Personality({ onPrediction }: { onPrediction: (id: CharacterId | null) => void }) {
   const device = useDevice()
   const link = useCampaignLink()
   const [friendId, setFriendId] = useState<CharacterId | null>(null)
@@ -353,6 +349,7 @@ export default function Personality() {
         setPicks(nextPicks)
         setSelectedIdx(null)
         lockedRef.current = false
+        onPrediction(scoreQuiz(nextPicks).winner)
         if (still) {
           setPhase('result')
           return
@@ -384,6 +381,7 @@ export default function Personality() {
     setManualLink(null)
     setPicks([])
     setStep(0)
+    onPrediction(null)
     setPhase('quiz')
     setBetNote(null)
     setFriendCopied(false)
@@ -503,7 +501,7 @@ export default function Personality() {
           </div>
           <div className="printing-slip">
             <strong>InternetReceipt</strong>
-            <span>QUIZ ESTIMATE</span>
+            <span>{personalityLabel(winner)}</span>
             <hr className="slip-rule" />
             {picks.map((pIdx, qi) => (
               <Line
@@ -521,7 +519,10 @@ export default function Personality() {
   }
 
   async function handleChallenge() {
-    const text = `I got ${char.title} on the InternetReceipt tab audit (quiz estimate). Bet you’re worse:`
+    setFriendCopied(false)
+    setBetNote(null)
+    setManualLink(null)
+    const text = `I got ${char.title} on the InternetReceipt quiz. Take it to see how we match!`
     const res = await shareNative({
       title: `I got ${char.title}`,
       text,
@@ -543,37 +544,34 @@ export default function Personality() {
     }
   }
 
-  async function handleSendBet() {
-    if (!device.isMobile) {
-      const copied = await copyText(betUrl)
-      setManualLink(copied ? null : 'bet')
-      setBetNote(copied ? 'Copied. Paste the link in Chrome.' : null)
-      if (copied) track('handoff_copy', { source: 'quiz_bet_copy' })
-      return
-    }
-    const text = `Test whether I’m actually ${char.title} on Chrome:`
-    const res = await shareNative({
-      title: `Are you really ${char.title}?`,
-      text,
-      url: betUrl,
-    })
-    if (res === 'shared') {
-      rip(12)
-      setManualLink(null)
-      setBetNote('Bet sent. Open it when you’re back at your laptop.')
-      track('handoff_share', { source: 'quiz_bet' })
-      return
-    }
-    if (res === 'unsupported') {
-      const ok = await copyText(`${text} ${betUrl}`)
-      setManualLink(ok ? null : 'bet')
-      if (!ok) setBetNote(null)
-      if (ok) {
+  async function handleDesktopLink() {
+    setBetNote(null)
+    setFriendCopied(false)
+    setManualLink(null)
+    if (device.isMobile && device.canNativeShare) {
+      const result = await shareNative({
+        title: 'InternetReceipt for desktop Chrome',
+        text: `My quiz result was ${char.title}. Open this on desktop Chrome to see if my tabs agree.`,
+        url: betUrl,
+      })
+      if (result === 'cancelled') return
+      if (result === 'shared') {
         rip(12)
-        setBetNote('Copied. Paste it into Notes or self-chat for your laptop.')
-        track('handoff_copy', { source: 'quiz_bet_copy' })
+        setBetNote('Open the link in Chrome on your computer to install InternetReceipt.')
+        track('handoff_share', { source: 'quiz_bet' })
+        return
       }
     }
+
+    if (!(await copyText(betUrl))) {
+      setManualLink('bet')
+      return
+    }
+    rip(12)
+    setBetNote(device.isMobile
+      ? 'Link copied. Paste it into a message to yourself, then open it on your computer.'
+      : 'Link copied. Paste it into desktop Chrome.')
+    track('handoff_copy', { source: 'quiz_bet_copy' })
   }
 
   return (
@@ -595,7 +593,7 @@ export default function Personality() {
           >
             <div className="result-head">
               <strong>InternetReceipt</strong>
-              <span>QUIZ ESTIMATE</span>
+              <span>{personalityLabel(winner)}</span>
             </div>
             <hr className="slip-rule" />
 
@@ -631,7 +629,7 @@ export default function Personality() {
             )}
 
             <hr className="slip-rule" />
-            <p className="result-footer">Predicted by quiz · Not real browsing data</p>
+            <p className="result-footer">{quizDisclosure}</p>
           </article>
 
           <div className="stock-switch" role="group" aria-label="Paper stock">
@@ -649,6 +647,54 @@ export default function Personality() {
         </div>
 
         <div className="result-actions-col">
+          <section className="bet-card" aria-label="Verify your result on Chrome">
+            <h2>Do your tabs agree?</h2>
+            <p className="bet-pitch">
+              We guessed. Your tabs keep receipts.<br />
+              Our Chrome extension reveals your daily browsing personality.
+            </p>
+            {device.ready && device.isDesktopChromium ? (
+              <a
+                className="button primary get-full"
+                href={cwsQuizUrl}
+                onClick={() => track('cws_click', { source: 'personality_desk_cws' })}
+              >
+                <Icon name="chrome" size={21} />
+                Add to Chrome for free
+              </a>
+            ) : (
+              <button
+                type="button"
+                className="button primary get-full"
+                onClick={() => void handleDesktopLink()}
+              >
+                <Icon name={device.isMobile && device.canNativeShare ? 'share' : 'copy'} size={19} />
+                {device.isMobile && device.canNativeShare ? 'Share desktop link' : 'Copy desktop link'}
+              </button>
+            )}
+            {manualLink === 'bet' && <ManualCopy text={betUrl} />}
+            <p className="bet-note" role="status">{betNote}</p>
+            <p className="bet-trust">
+              <Icon name="lock" size={14} /> Free · Private · No account
+            </p>
+            <div className="bet-options">
+              {device.isMobile && (
+                <a className="text-link bet-get-link" href={betUrl}>
+                  More install options <Icon name="diagonal" size={14} />
+                </a>
+              )}
+              <details className="bet-info">
+                <summary>How it works</summary>
+                <p>
+                  {device.isMobile && 'Save the link in Notes or message it to yourself. '}
+                  Add InternetReceipt to desktop Chrome. Your daily receipt shows your browsing
+                  personality once you’ve spent at least 30 minutes across 3 sites and 5 visits
+                  with a clear pattern. Your browsing data stays in your browser.
+                </p>
+              </details>
+            </div>
+          </section>
+
           <div className="result-action-stack">
             <button
               type="button"
@@ -666,67 +712,14 @@ export default function Personality() {
               className="button secondary-ghost get-full"
               onClick={() => void handleChallenge()}
             >
-              <Icon name={friendCopied ? 'check' : 'copy'} size={18} />
+              <Icon name={friendCopied ? 'check' : 'friends'} size={18} />
               {friendCopied ? 'Friend link copied ✓' : 'Challenge a friend'}
             </button>
             {manualLink === 'friend' && <ManualCopy text={referralUrl} />}
             <button type="button" className="text-link retake-link" onClick={retake}>
-              <Icon name="replay" size={16} /> Retake the 4 questions
+              <Icon name="replay" size={16} /> Retake quiz
             </button>
           </div>
-
-          <section className="bet-card" aria-label="Verify your result on Chrome">
-            <div className="bet-kicker">PROVE IT</div>
-            <h2>Think Chrome agrees?</h2>
-            <p>
-              You guessed <strong>{char.title}</strong>. Compare it with your daily receipt.
-              A personality needs at least 30 minutes, 3 websites, 5 visits and a clear pattern.
-              Your data stays in your browser.
-            </p>
-
-            {device.ready && device.isDesktopChromium ? (
-              <a
-                className="button primary get-full"
-                href={cwsQuizUrl}
-                onClick={() =>
-                  track('cws_click', { source: 'personality_desk_cws' })
-                }
-              >
-                <Icon name="chrome" size={21} />
-                Add to Chrome &amp; prove it
-              </a>
-            ) : device.ready && !device.isMobile && !device.isDesktopChromium ? (
-              <button
-                type="button"
-                className="button primary get-full"
-                onClick={() => void handleSendBet()}
-              >
-                <Icon name="copy" size={19} />
-                Copy bet link for Chrome
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="button primary get-full"
-                  onClick={() => void handleSendBet()}
-                >
-                  <Icon name={device.canNativeShare ? 'share' : 'copy'} size={19} />
-                  Send this bet to your laptop
-                </button>
-                <a className="text-link bet-get-link" href={betUrl}>
-                  Open desktop handoff <Icon name="diagonal" size={15} />
-                </a>
-              </>
-            )}
-
-            {manualLink === 'bet' && <ManualCopy text={betUrl} />}
-            {betNote && (
-              <p className="micro-note bet-note" role="status">
-                {betNote}
-              </p>
-            )}
-          </section>
         </div>
       </div>
 

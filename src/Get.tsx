@@ -7,7 +7,7 @@ import { storeUrl, useCampaignLink } from './links'
 import { ManualCopy } from './ManualCopy'
 import { track } from './metrics'
 import { Line } from './Printer'
-import { parseCharacterId, QUOTES } from './quiz'
+import { parseCharacterId } from './quiz'
 import { copyText, downloadIcsReminder, nextReminderSlot, shareNative } from './share'
 import { rip } from './sound'
 
@@ -38,7 +38,7 @@ export default function Get() {
   const link = useCampaignLink()
   const [guess, setGuess] = useState<CharacterId | null>(null)
   const [manualUrl, setManualUrl] = useState<string | null>(null)
-  const [stamp, setStamp] = useState<'SAVED' | 'COPIED' | null>(null)
+  const [stamp, setStamp] = useState<'COPIED' | null>(null)
   const [calNote, setCalNote] = useState<string | null>(null)
   const [hostOrigin, setHostOrigin] = useState('https://internetreceipt.pages.dev')
   const [slotLabel, setSlotLabel] = useState('tonight at 8:00 pm')
@@ -79,6 +79,8 @@ export default function Get() {
   }
 
   async function handleShare() {
+    setStamp(null)
+    setManualUrl(null)
     const result = await shareNative({
       title: 'Open InternetReceipt on your laptop',
       text: shareText,
@@ -86,8 +88,6 @@ export default function Get() {
     })
     if (result === 'shared') {
       rip(16)
-      setManualUrl(null)
-      setStamp('SAVED')
       track('handoff_share', { source: 'primary_share' })
     } else if (result === 'unsupported') {
       await handleCopy('share_fallback_copy', laptopUrl)
@@ -105,7 +105,7 @@ export default function Get() {
       url: laptopUrl,
     })
     rip(10)
-    setCalNote(`Reminder downloaded for ${label}.`)
+    setCalNote(`Open the .ics file and add the reminder for ${label} to your calendar.`)
     track('handoff_calendar', { source: 'ics' })
   }
 
@@ -129,7 +129,7 @@ export default function Get() {
             <h1>{guessChar ? <>Let’s test<br />the theory.</> : <>Your laptop<br />is ready.</>}</h1>
             <p>
               {guessChar
-                ? `You guessed ${guessChar.title} (“${QUOTES[guess!]}”). Add InternetReceipt to Chrome and see what real tabs print.`
+                ? `The quiz picked ${guessChar.title}. Add InternetReceipt to Chrome to see which personality your daily browsing reveals.`
                 : 'One click to add InternetReceipt to Chrome. Private daily receipts stay right in this browser.'}
             </p>
             <div className="actions">
@@ -219,8 +219,7 @@ export default function Get() {
       <div className="get-mobile-inner">
         <h1>Save this for<br />your laptop.</h1>
         <p className="get-sub">
-          Chrome extensions can’t run on phones. Keep this pickup slip handy for the next time
-          you’re at a desk.
+          Save this link and open it in Chrome on your computer to install InternetReceipt.
         </p>
 
         <section className={`pickup-slip${stamp ? ' stamped' : ''}`} aria-label="Laptop pickup slip">
@@ -248,7 +247,7 @@ export default function Get() {
               <div className="pickup-guess">
                 <img src={`/assets/${guess}-original.png`} alt="" width="48" height="48" />
                 <div>
-                  <small>QUIZ BET ATTACHED</small>
+                  <small>YOUR QUIZ RESULT</small>
                   <strong>{guessChar.title}</strong>
                 </div>
               </div>
@@ -257,7 +256,7 @@ export default function Get() {
             <hr className="slip-rule" />
 
             <div className="pickup-lines">
-              <Line name="Status" value={stamp ? 'Ready for laptop' : 'Waiting for desk'} />
+              <Line name="Status" value={stamp ? 'Link copied' : 'Waiting for desk'} />
               <Line name="Price" value="Free" />
               <Line name="Account required" value="No" />
               <Line name="Works offline" value="Yes" />
@@ -275,7 +274,7 @@ export default function Get() {
                 onClick={() => void handleShare()}
               >
                 <Icon name="share" size={20} />
-                {stamp === 'SAVED' ? 'Sent to your apps ✓' : 'Send pickup slip to myself'}
+                Share desktop link
               </button>
             ) : (
               <button
@@ -284,28 +283,24 @@ export default function Get() {
                 onClick={() => void handleCopy('primary_copy', laptopUrl)}
               >
                 <Icon name={stamp === 'COPIED' ? 'check' : 'copy'} size={20} />
-                {stamp === 'COPIED' ? 'Laptop link copied ✓' : 'Copy laptop link'}
+                {stamp === 'COPIED' ? 'Laptop link copied' : 'Copy laptop link'}
               </button>
             )}
 
             {manualUrl ? <ManualCopy text={manualUrl} /> : (
               <p className="pickup-hint">
-                {shareIsPrimary
-                  ? 'Drop it in Notes, WhatsApp self-chat, AirDrop, or email.'
+                {shareIsPrimary && !stamp
+                  ? 'Choose Notes or a message to yourself, then open the link on your computer.'
                   : 'Paste the full link into Notes or a message to yourself.'}
               </p>
             )}
             <span className="sr-only" role="status">
-              {stamp === 'SAVED'
-                ? 'Pickup slip shared.'
-                : stamp === 'COPIED'
-                  ? 'Laptop link copied to clipboard.'
-                  : ''}
+              {stamp === 'COPIED' ? 'Laptop link copied to clipboard.' : ''}
             </span>
           </div>
         </section>
 
-        {stamp && (
+        {stamp && !guess && (
           <div className="pickup-after" role="status">
             <strong>Got 15 seconds while you’re here?</strong>
             <a className="text-link" href={link('/personality')}>
@@ -314,9 +309,11 @@ export default function Get() {
           </div>
         )}
 
-        <div className="or-rule" aria-hidden="true">
-          <span>OR</span>
-        </div>
+        {(shareIsPrimary || (device.ready && !device.isIAB)) && (
+          <div className="or-rule" aria-hidden="true">
+            <span>OR</span>
+          </div>
+        )}
 
         <div className="secondary-actions">
           {shareIsPrimary && (
@@ -354,10 +351,9 @@ export default function Get() {
             </p>
           )}
 
-          {device.ready && device.isIAB && device.isIOS && (
+          {device.ready && device.isIAB && (
             <p className="micro-note">
-              On a Mac? Tap <strong>··· → Open in Safari</strong> to use Handoff or save a
-              calendar reminder.
+              For a calendar reminder, open this page in {device.isIOS ? 'Safari' : 'Chrome'} from the browser menu.
             </p>
           )}
         </div>

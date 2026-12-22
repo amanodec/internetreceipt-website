@@ -11,6 +11,12 @@ export const PRECEDENCE: CharacterId[] = [
   'minimalist',
 ]
 
+export function personalityLabel(id: CharacterId) {
+  return `TYPE ${String(PRECEDENCE.indexOf(id) + 1).padStart(2, '0')} / ${String(PRECEDENCE.length).padStart(2, '0')}`
+}
+
+export const quizDisclosure = 'Based only on your quiz answers'
+
 // Four real behavioral axes mirroring src/samples.ts: [tabs, focus, variety, night].
 export const PROFILES: Record<CharacterId, readonly [number, number, number, number]> = {
   collector: [2.0, -0.5, 0.4, 0.2],
@@ -41,35 +47,35 @@ export type QuizQuestion = {
 export const QUESTIONS: readonly QuizQuestion[] = [
   {
     key: 'TABS',
-    tapeLabel: 'Tabs now',
+    tapeLabel: 'Open now',
     prompt: 'How many tabs are open on your laptop right now?',
     options: [
       { label: '1–3. I close things like an adult.', short: '1–3 tabs', v: [-2, 1, -1, -1] },
       { label: '5–10. Mostly my usual comfort spots.', short: '5–10 tabs', v: [-1, 0, -2, 0] },
       { label: '15–25. One link kept leading to another.', short: '15–25 tabs', v: [1, 0, 2, 0] },
-      { label: 'Just favicons. Half are from last night.', short: 'Favicons only', v: [2, -1, 1, 1] },
+      { label: 'Just favicons. Half are from last night.', short: 'Too many to count', v: [2, -1, 1, 1] },
     ],
   },
   {
     key: 'HOUR',
-    tapeLabel: 'One hour',
+    tapeLabel: 'Tab style',
     prompt: 'Someone watches your screen for an hour. What do they see?',
     options: [
-      { label: 'One tab, locked in, zero switching.', short: '1 tab locked', v: [-1, 2, -1, 0] },
-      { label: 'Twelve links deep into a 1978 footnote.', short: '1978 spiral', v: [0, 2, 2, 1] },
-      { label: 'Flicking between video, chat, and music.', short: 'Rapid flip', v: [1, -2, 0, 0] },
+      { label: 'One tab, locked in, zero switching.', short: 'One tab, full focus', v: [-1, 2, -1, 0] },
+      { label: 'Twelve links deep into a 1978 footnote.', short: '12 links deep', v: [0, 2, 2, 1] },
+      { label: 'Flicking between video, chat, and music.', short: 'Nonstop switching', v: [1, -2, 0, 0] },
       { label: 'Ten brand-new websites, zero repeats.', short: '10 new sites', v: [0, -2, 2, -1] },
     ],
   },
   {
     key: '11:45PM',
-    tapeLabel: '11:45 pm',
+    tapeLabel: 'Late night',
     prompt: 'It’s 11:45 pm. You open Chrome for “one quick thing.”',
     options: [
-      { label: 'Lid shut by 11:50 pm. Peacefully asleep.', short: 'Shut 11:50p', v: [-2, 1, -1, -2] },
-      { label: 'I check the exact site I closed 90s ago.', short: '90s reflex', v: [0, -1, -2, 0] },
-      { label: 'I save five tabs for tomorrow-me to read.', short: '+5 for tmrw', v: [2, -1, 1, 0] },
-      { label: 'Suddenly it’s 2:10 am and the room is blue.', short: '2:10 am', v: [0, 1, 0, 2] },
+      { label: 'Lid shut by 11:50 pm. Peacefully asleep.', short: 'Asleep by 11:50 pm', v: [-2, 1, -1, -2] },
+      { label: 'I check the exact site I closed 90s ago.', short: 'Same site again', v: [0, -1, -2, 0] },
+      { label: 'I save five tabs for tomorrow-me to read.', short: '5 tabs for tomorrow', v: [2, -1, 1, 0] },
+      { label: 'Suddenly it’s 2:10 am and the room is blue.', short: 'Still up at 2:10 am', v: [0, 1, 0, 2] },
     ],
   },
   {
@@ -77,10 +83,10 @@ export const QUESTIONS: readonly QuizQuestion[] = [
     tapeLabel: 'Restart?',
     prompt: 'Chrome wants to restart for an update. Instant reaction?',
     options: [
-      { label: 'Panic. Those 30 tabs are my active memory.', short: 'Tab panic', v: [2, 0, 0, 0] },
-      { label: 'Not at 1:30 am. I’m finally awake.', short: 'Not at 1:30a', v: [0, 1, 0, 2] },
-      { label: 'Sure. I’ll just reopen my usual 3 sites.', short: 'Reopen 3', v: [-1, 1, -2, -1] },
-      { label: 'Clean slate! Fresh room to bounce around.', short: 'Clean slate', v: [-1, -2, 1, -1] },
+      { label: 'Panic. Those 30 tabs are my active memory.', short: 'Wait, my 30 tabs!', v: [2, 0, 0, 0] },
+      { label: 'Not at 1:30 am. I’m finally awake.', short: 'Not at 1:30 am!', v: [0, 1, 0, 2] },
+      { label: 'Sure. I’ll just reopen my usual 3 sites.', short: 'Reopen three sites', v: [-1, 1, -2, -1] },
+      { label: 'Clean slate! Fresh room to bounce around.', short: 'A fresh start', v: [-1, -2, 1, -1] },
     ],
   },
 ]

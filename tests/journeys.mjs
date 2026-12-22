@@ -99,6 +99,11 @@ async function journey(source, enabled) {
   check(p.url())
   async function quiz(tab) {
     for (let i = 0; i < 4; i++) {
+      if (tab === p) {
+        const nav = tab.getByRole('link', { name: 'Get for desktop' })
+        await nav.waitFor()
+        assert.equal(check(await nav.getAttribute('href')).searchParams.get('src'), 'quiz_nav')
+      }
       await tab.locator('.answer-row').first().click()
       await tab.waitForTimeout(400)
     }
@@ -106,29 +111,54 @@ async function journey(source, enabled) {
     check(tab.url())
   }
   await quiz(p)
+  const headerLink = check(await p.locator('.quiz-acquire').getAttribute('href'))
+  assert.equal(headerLink.searchParams.get('guess'), 'diver')
+  assert.equal(headerLink.searchParams.get('src'), 'quiz_nav')
+  assert.equal(await p.locator('.result-lines').isVisible(), true)
   await click('Challenge a friend')
   const referral = check(await p.evaluate(() => window.shared))
   assert.equal(referral.searchParams.get('from'), 'diver')
-  await click('Send this bet to your laptop')
+  await click('Share desktop link')
   const bet = check(await p.evaluate(() => window.shared))
   assert.equal(bet.searchParams.get('guess'), 'diver')
-  await p.evaluate(() => Object.defineProperty(navigator, 'share', { value: undefined }))
-  for (const [label, target] of [['Challenge a friend', referral], ['Send this bet to your laptop', bet]]) {
+  await p.evaluate(() => {
+    window.copied = null
+    Object.defineProperty(navigator, 'share', {
+      value: async () => { throw new DOMException('Dismissed', 'AbortError') },
+    })
+  })
+  await click('Share desktop link')
+  await click('Challenge a friend')
+  assert.equal(await p.evaluate(() => window.copied), null)
+  assert.equal(await p.locator('.bet-note').textContent(), '')
+  await p.evaluate(() => Object.defineProperty(navigator, 'share', {
+    value: async () => { throw new DOMException('Blocked', 'NotAllowedError') },
+  }))
+  for (const [label, target] of [['Challenge a friend', referral], ['Share desktop link', bet]]) {
     await click(label)
     assert.equal(await p.evaluate(() => window.copied.split(' ').at(-1)), target.href)
   }
+  assert.equal(await p.evaluate(() => window.copied), bet.href)
   await click('Share Story card')
   await p.locator('.card-png').waitFor()
   await p.getByRole('button', { name: /Copy .*caption/ }).first().click()
   assert.equal(await p.evaluate(() => window.copied.split(' ').at(-1)), referral.href)
   await click('Close')
+  await p.evaluate(() => {
+    navigator.clipboard.writeText = async () => { throw Error('denied') }
+    document.execCommand = () => false
+  })
+  await click('Share desktop link')
+  assert.equal(await p.locator('.manual-copy textarea').inputValue(), bet.href)
+  assert.equal(await p.locator('.bet-note').textContent(), '')
   await visit(desktop, referral.href)
   await quiz(desktop)
   await desktop.locator('.pair-match').waitFor()
   check(await desktop.locator('.bet-card a').getAttribute('href'), true)
   check(await desktop.locator('header nav a').getAttribute('href'), true)
   await visit(p, await p.locator('.bet-get-link').getAttribute('href'))
-  await click('Send pickup slip to myself')
+  await click('Share desktop link')
+  assert.equal(await p.locator('.rubber-stamp').count(), 0)
   const slip = check(await p.evaluate(() => window.shared))
   await click('Copy laptop link')
   assert.equal(await p.evaluate(() => window.copied), slip.href)
@@ -181,7 +211,7 @@ try {
     assert.equal(p.url(), origin + '/get?guess=owl')
     const safe = origin + '/get?guess=owl&src=handoff'
     assert.equal(await p.evaluate(() => window.copied), safe)
-    await p.getByText('Send pickup slip to myself').click()
+    await p.getByText('Share desktop link').click()
     assert.equal(await p.evaluate(() => window.shared), safe)
     const target = new URL(await p.locator('.tertiary-cws a').getAttribute('href'))
     assert.equal(target.search, '?utm_source=get&utm_medium=mobile_tertiary&utm_campaign=direct')
@@ -196,7 +226,7 @@ try {
       await p.waitForTimeout(400)
     }
     await p.locator('.pair-match').waitFor()
-    await p.getByText('Send this bet to your laptop').click()
+    await p.getByText('Share desktop link').click()
     const handoff = await p.evaluate(() => window.shared)
     assert.equal(handoff, origin + '/get?guess=diver&src=quiz_result')
     await laptop.goto(handoff)

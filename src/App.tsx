@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { characters } from './characters'
+import { characters, type CharacterId } from './characters'
 import { useDevice } from './device'
 import { days } from './samples'
 import Get from './Get'
@@ -237,6 +237,8 @@ export function App({ path }: { path: string }) {
   const home = path === '/'
   const getPage = path === '/get'
   const quizPage = path === '/personality'
+  const [prediction, setPrediction] = useState<CharacterId | null>(null)
+  const quizHandoff = prediction ? `/get?guess=${prediction}&src=quiz_nav` : '/get?src=quiz_nav'
   const quizInstall = device.ready && device.isDesktopChromium
   const useDesktopInstall = !device.ready || device.isDesktopChromium
   const headerHref = link(useDesktopInstall ? storeUrl('website', 'home_header') : '/get?src=home_header')
@@ -250,20 +252,26 @@ export function App({ path }: { path: string }) {
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <header className="wrap site-header">
-        <Logo />
+      <header className={`wrap site-header${quizPage ? ' quiz-header' : ''}`}>
+        {quizPage ? (
+          <div>
+            <Logo />
+            <span className="quiz-product">Free Chrome extension</span>
+          </div>
+        ) : <Logo />}
         <nav aria-label="Main">
           {getPage ? (
             <a className="keep-mobile" href={link('/personality')}>15s quiz</a>
           ) : quizPage ? (
             <a
-              className="keep-mobile"
-              href={link(quizInstall ? storeUrl('personality', 'quiz_nav') : '/get?src=quiz_nav')}
+              className="keep-mobile button primary quiz-acquire"
+              href={link(quizInstall ? storeUrl('personality', 'quiz_nav') : quizHandoff)}
               onClick={() => {
                 if (quizInstall) track('cws_click', { source: 'quiz_nav' })
               }}
             >
-              {!device.ready || device.isMobile ? 'Get link' : quizInstall ? 'Add to Chrome' : 'Get for Chrome'}
+              {!device.ready || device.isMobile ? 'Get for desktop' : quizInstall ? 'Add to Chrome' : 'Get for Chrome'}
+              <Icon name="diagonal" size={16} />
             </a>
           ) : (
             <>
@@ -315,7 +323,7 @@ export function App({ path }: { path: string }) {
       ) : getPage ? (
         <Get />
       ) : quizPage ? (
-        <Personality />
+        <Personality onPrediction={setPrediction} />
       ) : path === '/privacy' ? (
         <Privacy />
       ) : path === '/support' ? (

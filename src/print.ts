@@ -1,5 +1,5 @@
 import { characters, type CharacterId } from './characters'
-import { QUESTIONS, QUOTES, VERDICTS, pairMatch } from './quiz'
+import { QUESTIONS, QUOTES, VERDICTS, pairMatch, personalityLabel, quizDisclosure } from './quiz'
 import { total, duration, type Day } from './samples'
 
 // Same stocks, 1080px formats and public fields as the extension's print renderer.
@@ -256,7 +256,7 @@ export async function renderQuizCard({
   // Masthead row.
   drawText('InternetReceipt', top + 44, isSquare ? 42 : 48, padX, 700, terminal ? 'Geist Mono' : 'Geist', 'left')
   drawText(
-    terminal ? '[ QUIZ ESTIMATE ]' : 'QUIZ ESTIMATE',
+    personalityLabel(id),
     top + 40,
     isSquare ? 24 : 26,
     1080 - padX,
@@ -270,7 +270,8 @@ export async function renderQuizCard({
 
   // Character artwork.
   const artTop = top + (isSquare ? 96 : 112)
-  const artBoxH = isStory ? 500 : isSquare ? 280 : 370
+  // Reserve space for the pair match above the attribution on taller cards.
+  const artBoxH = isSquare ? 280 : (isStory ? 500 : 370) - (friendId ? (isStory ? 120 : 170) : 0)
   const artBoxW = isSquare ? 420 : 680
   const scale = Math.min(artBoxW / art.naturalWidth, artBoxH / art.naturalHeight)
   const drawW = art.naturalWidth * scale
@@ -320,7 +321,7 @@ export async function renderQuizCard({
   }
 
   // Receipt itemized choices.
-  const receiptRuleY = isSquare ? y + 12 : Math.max(y + 24, bottom - (friendId ? 545 : 395))
+  const receiptRuleY = isSquare ? y + 12 : bottom - (friendId ? 530 : 370)
   drawRule(receiptRuleY)
   let rowY = receiptRuleY + (isSquare ? 48 : 60)
   const rowStep = isSquare ? 46 : isStory ? 58 : 50
@@ -359,7 +360,7 @@ export async function renderQuizCard({
   // Stack the footer attribution stamp cleanly so long domains never collide.
   drawRule(bottom - 88)
   drawText(
-    'Predicted by quiz · Not real browsing data',
+    quizDisclosure,
     bottom - 48,
     isSquare ? 22 : 24,
     540,

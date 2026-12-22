@@ -30,6 +30,12 @@ const icons = {
       <path d="m15 15 6 6M7 10h6M10 7v6" />
     </>
   ),
+  friends: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 4 5.5" />
+    </>
+  ),
   share: (
     <>
       <path d="M12 15V3m-5 5 5-5 5 5" />
