@@ -4,6 +4,7 @@ import { days } from './samples'
 import { Privacy, Support } from './Pages'
 import { Printer, Line } from './Printer'
 import { Icon } from './Icons'
+import { chromeStoreUrl } from './links'
 
 const Editor = lazy(() => import('./Editor'))
 const Wrapped = lazy(() => import('./Wrapped'))
@@ -124,7 +125,7 @@ function Personalities() {
   )
 }
 
-type Panel = 'torn' | 'editor' | 'wrapped' | 'launch'
+type Panel = 'torn' | 'editor' | 'wrapped'
 
 function Home({
   open,
@@ -206,10 +207,10 @@ function Home({
       <section className="final">
         <div className="wrap flex flex-wrap items-center justify-between gap-6">
           <h2>Keep the receipt.</h2>
-          <button className="button primary" onClick={() => open('launch')}>
+          <a className="button primary" href={chromeStoreUrl}>
             <Icon name="chrome" size={23} />
-            Coming soon to Chrome
-          </button>
+            Add to Chrome
+          </a>
         </div>
       </section>
     </main>
@@ -237,10 +238,10 @@ export function App({ path }: { path: string }) {
           </a>
           {home && (
             <>
-              <button className="button dark" onClick={() => setPanel('launch')}>
+              <a className="button dark" href={chromeStoreUrl}>
                 <Icon name="chrome" />
-                Coming soon
-              </button>
+                Add to Chrome
+              </a>
               <button className="menu" aria-label="Navigation" popoverTarget="menu">
                 <svg width="22" height="22" aria-hidden="true" viewBox="0 0 22 22">
                   <path d="M1 5h20M1 11h20M1 17h20" stroke="currentColor" strokeWidth="2" />
@@ -282,23 +283,7 @@ export function App({ path }: { path: string }) {
       </footer>
       {panel && (
         <Modal key={panel} close={() => setPanel(null)}>
-          {panel === 'launch' ? (
-            <div className="launch">
-              <img src="/assets/minimalist-original.png" alt="" width="158" />
-              <h2 id="modal-title">
-                Coming soon
-                <br />
-                to Chrome.
-              </h2>
-              <p>
-                InternetReceipt will be free for desktop Chrome. Once it’s approved, you’ll find the
-                Chrome Web Store link here.
-              </p>
-              <button className="button primary" onClick={() => setPanel('editor')}>
-                Try a fictional sample <Icon name="next" />
-              </button>
-            </div>
-          ) : panel === 'wrapped' ? (
+          {panel === 'wrapped' ? (
             <Wrapped />
           ) : (
             <Editor torn={panel === 'torn'} day={days[index]} />

@@ -126,10 +126,10 @@ nav {
   font-size: 16px;
   letter-spacing: -0.025em;
 }
-nav a {
+nav a:not(.button) {
   padding: 11px 0;
 }
-nav a:hover,
+nav a:not(.button):hover,
 nav [aria-current],
 .text-link:hover {
   text-decoration: underline;
@@ -240,8 +240,7 @@ h1 svg {
   z-index: -1;
 }
 .intro p,
-.duo p,
-.launch p {
+.duo p {
   font-size: clamp(18px, 1.55vw, 23px);
   max-width: 23em;
   letter-spacing: -0.027em;
@@ -602,7 +601,7 @@ details[open] summary:after {
   .site-header {
     min-height: 70px;
   }
-  .site-header nav:has(button) > a {
+  .site-header nav:has(button) > a:not(.button) {
     display: none;
   }
   .site-header nav:has(button) {

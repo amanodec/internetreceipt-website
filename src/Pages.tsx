@@ -1,4 +1,5 @@
 import policy from './policy.html?raw'
+import { chromeStoreUrl } from './links'
 
 const contactEmail = 'amansharmaofficial27@gmail.com'
 
@@ -37,7 +38,7 @@ const topics = [
     [
       [
         'Where can I install InternetReceipt?',
-        'InternetReceipt is coming soon to the Chrome Web Store for desktop Chrome. The samples on this site work without an installation.',
+        <>InternetReceipt is available for desktop Chrome on the <a href={chromeStoreUrl}>Chrome Web Store</a>. The samples on this site work without an installation.</>,
       ],
       [
         'What happens after installation?',

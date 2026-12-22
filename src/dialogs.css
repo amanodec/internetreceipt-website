@@ -32,23 +32,9 @@ dialog[open] {
   min-height: 40px;
   width: 40px;
 }
-.launch {
-  width: min(92vw, 480px);
-  padding: 42px;
-  text-align: center;
-}
-.launch h2,
 .editor h2 {
   font-size: clamp(36px, 4vw, 54px);
 }
-.launch img,
-.launch button {
-  margin: auto;
-}
-.launch h2 {
-  margin: 22px 0;
-}
-.launch p,
 .editor p {
   font-size: 17px;
   line-height: 1.45;
@@ -368,9 +354,6 @@ dialog[open] {
   }
   .proof-frame {
     height: min(50vh, 74vw, 360px);
-  }
-  .launch {
-    padding: 40px 20px;
   }
   .wrapped {
     padding: 22px 18px;

@@ -16,7 +16,7 @@ Connect the separate website repository. Build with `npm run build` from the rep
 
 - Publisher details are approved and included in `src/Pages.tsx`. Aman Sharma is the publisher, the privacy and support contact is `amansharmaofficial27@gmail.com`, and the policy takes effect on 21 December 2026.
 - Match the six sections in `src/policy.html` against the approved bundled extension policy at `tracker/public/privacy.html`. The website adds a hosting note and omits the bundled copy label.
-- Check the public paths `/privacy` and `/support` directly. Keep the Coming soon action until Chrome Web Store approval. When approved, use the verified listing URL and update launch copy in the homepage and Support.
+- Check the public paths `/privacy` and `/support` directly. Confirm that the homepage and Support link to the live Chrome Web Store listing.
 
 ## Demo checks
 
