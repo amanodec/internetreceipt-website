@@ -99,7 +99,7 @@ export function Support() {
           <br />
           we help?
         </h1>
-        <img className="w-1/3 max-w-44" src="/assets/regular-original.png" alt="" />
+        <img className="w-1/3 max-w-44" src="/assets/regular-original.png" width="366" height="323" alt="" />
       </div>
       {topics.map(([group, items]) => (
         <section key={group}>

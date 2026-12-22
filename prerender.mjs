@@ -10,39 +10,73 @@ await build({
 })
 const { App } = await import('./node_modules/.prerender/App.js')
 const site = process.env.SITE_URL || 'https://internetreceipt.pages.dev'
-const social = new URL('/social.png', site).href
 const template = await readFile('dist/index.html', 'utf8')
-for (const [path, title, description] of [
+const pages = [
   [
     '/',
-    'Your internet, itemized.',
-    'Turn your day online into a private receipt. Explore browsing personalities, Weekly Wrapped and shareable prints for desktop Chrome.',
+    'InternetReceipt | Browsing Time Tracker for Chrome',
+    'Track time spent on websites with InternetReceipt, a free Chrome extension for private daily receipts, browsing personalities and weekly summaries.',
   ],
   [
     '/privacy',
-    'Privacy policy',
+    'Privacy Policy | InternetReceipt',
     'How the InternetReceipt extension handles browsing activity, local storage, sharing and deletion.',
   ],
   [
     '/support',
-    'Support',
-    'Get help with InternetReceipt, from toolbar setup and time estimates to private sharing and Focus sessions.',
+    'InternetReceipt Support | Setup, Tracking & Sharing',
+    'Get help installing InternetReceipt on Chrome, tracking browsing time, sharing receipts, using Focus sessions and managing your data.',
   ],
-  ['/404', 'Page missing', 'This page could not be found.'],
-]) {
-  let html = template
-    .replace(
-      /<title>.*?<\/title>/,
-      `<title>${title} | InternetReceipt</title>
-  <meta name="description" content="${description}">
-  <meta property="og:title" content="${title} | InternetReceipt">
-  <meta property="og:description" content="${description}">
+]
+
+function escapeMarkup(value) {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+}
+
+const homeUrl = new URL('/', site).href
+const website = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'InternetReceipt',
+  url: homeUrl,
+}).replaceAll('<', '\\u003c')
+const image = escapeMarkup(new URL('/social.png', site).href)
+const imageAlt = 'InternetReceipt with a fictional daily browsing time receipt and the Tab Collector character.'
+
+for (const [path, title, description] of [...pages, ['/404', 'Page Missing | InternetReceipt', 'This page could not be found.']]) {
+  const url = escapeMarkup(new URL(path, site).href)
+  const pageTitle = escapeMarkup(title)
+  const pageDescription = escapeMarkup(description)
+  let metadata = `<title>${pageTitle}</title>
+  <meta name="description" content="${pageDescription}">`
+  if (path === '/404') {
+    metadata += '\n  <meta name="robots" content="noindex">'
+  } else {
+    metadata += `
+  <link rel="canonical" href="${url}">
+  <meta property="og:site_name" content="InternetReceipt">
+  <meta property="og:title" content="${pageTitle}">
+  <meta property="og:description" content="${pageDescription}">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="${social}">
-  ${path === '/404' ? '' : `<link rel="canonical" href="${new URL(path, site).href}">
-  <meta property="og:url" content="${new URL(path, site).href}">`}
-  <meta name="twitter:card" content="summary_large_image">`,
-    )
+  <meta property="og:url" content="${url}">
+  <meta property="og:image" content="${image}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="${imageAlt}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${pageTitle}">
+  <meta name="twitter:description" content="${pageDescription}">
+  <meta name="twitter:image" content="${image}">
+  <meta name="twitter:image:alt" content="${imageAlt}">`
+  }
+  if (path === '/') metadata += `\n  <script type="application/ld+json">${website}</script>`
+
+  let html = template
+    .replace(/<title>.*?<\/title>/, () => metadata)
     .replace(
       '<div id="root"></div>',
       () => `<div id="root">${renderToString(createElement(App, { path }))}</div>`,
@@ -50,3 +84,10 @@ for (const [path, title, description] of [
   if (path !== '/') html = html.replace(/<script type="module"[^>]*><\/script>/g, '')
   await writeFile('dist' + (path === '/' ? '/index' : path) + '.html', html)
 }
+
+await writeFile('dist/robots.txt', `User-agent: *\nAllow: /\nSitemap: ${new URL('/sitemap.xml', site).href}\n`)
+await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${pages.map(([path]) => `  <url><loc>${escapeMarkup(new URL(path, site).href)}</loc></url>`).join('\n')}
+</urlset>
+`)

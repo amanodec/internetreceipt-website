@@ -183,8 +183,8 @@ function Home({
             to totals.
           </h2>
           <p>
-            Once you opt in, InternetReceipt estimates time on the active site in your focused
-            window. Your records stay in your browser profile.
+            Once you opt in, InternetReceipt estimates the time you spend on the active website in your
+            focused window. Your records stay in your browser profile.
           </p>
           <p>Check your day anytime, or relive the week in four little stories.</p>
           <button className="button primary" onClick={() => open('wrapped')}>
