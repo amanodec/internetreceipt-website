@@ -7,14 +7,15 @@ import Personality from './Personality'
 import { Privacy, Support } from './Pages'
 import { Printer, Line } from './Printer'
 import { Icon } from './Icons'
-import { storeUrl } from './links'
+import { storeUrl, useCampaignLink } from './links'
 import { track } from './metrics'
 import Editor from './Editor'
 import Wrapped from './Wrapped'
 
 function Logo() {
+  const link = useCampaignLink()
   return (
-    <a href="/" className="wordmark">
+    <a href={link('/')} className="wordmark">
       <img src="/assets/icon-128.png" width="32" height="32" alt="" />
       InternetReceipt
     </a>
@@ -58,6 +59,7 @@ function Modal({ children, close }: { children: ReactNode; close: () => void }) 
 const gallery = [...days.slice(1), days[0]]
 
 function Personalities() {
+  const link = useCampaignLink()
   const [index, setIndex] = useState(0)
   const start = useRef({ x: 0, y: 0 })
   function turn(amount: number) {
@@ -116,7 +118,7 @@ function Personalities() {
           </button>
         </div>
         <div className="personality-cta">
-          <a className="button dark personality-quiz-cta" href="/personality">
+          <a className="button dark personality-quiz-cta" href={link('/personality')}>
             Find yours · 15s quiz <Icon name="diagonal" size={16} />
           </a>
         </div>
@@ -139,7 +141,8 @@ function Home({
   useDesktopInstall: boolean
 }) {
   const day = days[index]
-  const finalHref = useDesktopInstall ? storeUrl('website', 'home_final') : '/get?src=home_final'
+  const link = useCampaignLink()
+  const finalHref = link(useDesktopInstall ? storeUrl('website', 'home_final') : '/get?src=home_final')
   return (
     <main id="main">
       <section className="wrap hero">
@@ -200,9 +203,9 @@ function Home({
           <Line name="Past history read" value="No" />
           <Line name="Incognito tracked" value="No" />
           <Line name="Audio recorded" value="No" />
-          <Line name="Analytics" value="None" />
+          <Line name="Extension analytics" value="None" />
           <Line name="Data stored" value="Your browser" />
-          <a className="text-link" href="/privacy">
+          <a className="text-link" href={link('/privacy')}>
             Read the privacy policy <Icon name="diagonal" size={16} />
           </a>
         </div>
@@ -227,6 +230,7 @@ function Home({
 }
 
 export function App({ path }: { path: string }) {
+  const link = useCampaignLink()
   const [panel, setPanel] = useState<Panel | null>(null)
   const [index, setIndex] = useState(0)
   const device = useDevice()
@@ -235,7 +239,7 @@ export function App({ path }: { path: string }) {
   const quizPage = path === '/personality'
   const quizInstall = device.ready && device.isDesktopChromium
   const useDesktopInstall = !device.ready || device.isDesktopChromium
-  const headerHref = useDesktopInstall ? storeUrl('website', 'home_header') : '/get?src=home_header'
+  const headerHref = link(useDesktopInstall ? storeUrl('website', 'home_header') : '/get?src=home_header')
 
   useEffect(() => {
     if (home) track('page_view', { source: 'home' })
@@ -250,11 +254,11 @@ export function App({ path }: { path: string }) {
         <Logo />
         <nav aria-label="Main">
           {getPage ? (
-            <a className="keep-mobile" href="/personality">15s quiz</a>
+            <a className="keep-mobile" href={link('/personality')}>15s quiz</a>
           ) : quizPage ? (
             <a
               className="keep-mobile"
-              href={quizInstall ? storeUrl('personality', 'quiz_nav') : '/get?src=quiz_nav'}
+              href={link(quizInstall ? storeUrl('personality', 'quiz_nav') : '/get?src=quiz_nav')}
               onClick={() => {
                 if (quizInstall) track('cws_click', { source: 'quiz_nav' })
               }}
@@ -263,11 +267,11 @@ export function App({ path }: { path: string }) {
             </a>
           ) : (
             <>
-              <a href="/#how">How it works</a>
-              <a href="/privacy" aria-current={path === '/privacy' ? 'page' : undefined}>
+              <a href={link('/#how')}>How it works</a>
+              <a href={link('/privacy')} aria-current={path === '/privacy' ? 'page' : undefined}>
                 Privacy
               </a>
-              <a href="/support" aria-current={path === '/support' ? 'page' : undefined}>
+              <a href={link('/support')} aria-current={path === '/support' ? 'page' : undefined}>
                 Support
               </a>
             </>
@@ -290,12 +294,12 @@ export function App({ path }: { path: string }) {
                 </svg>
               </button>
               <div popover="auto" id="menu" onClick={(e) => e.currentTarget.hidePopover()}>
-                <a href="/personality">Quiz</a>
+                <a href={link('/personality')}>Quiz</a>
                 <a href="#personalities">Personalities</a>
                 <a href="#how">How it works</a>
-                <a href="/get?src=home_menu">Get for desktop</a>
-                <a href="/privacy">Privacy</a>
-                <a href="/support">Support</a>
+                <a href={link('/get?src=home_menu')}>Get for desktop</a>
+                <a href={link('/privacy')}>Privacy</a>
+                <a href={link('/support')}>Support</a>
               </div>
             </>
           )}
@@ -319,16 +323,16 @@ export function App({ path }: { path: string }) {
       ) : (
         <main className="document" id="main">
           <h1>Lost a tab?</h1>
-          <a href="/">Back to InternetReceipt</a>
+          <a href={link('/')}>Back to InternetReceipt</a>
         </main>
       )}
       <footer className="wrap flex flex-wrap items-center justify-between gap-5">
         <Logo />
         <nav aria-label="Footer">
-          <a href="/personality">Quiz</a>
-          <a href="/#how">How it works</a>
-          <a href="/privacy">Privacy</a>
-          <a href="/support">Support</a>
+          <a href={link('/personality')}>Quiz</a>
+          <a href={link('/#how')}>How it works</a>
+          <a href={link('/privacy')}>Privacy</a>
+          <a href={link('/support')}>Support</a>
         </nav>
       </footer>
       {panel && (

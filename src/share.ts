@@ -123,6 +123,23 @@ export function nextReminderSlot(now = new Date()) {
   return { start, label: 'tomorrow at 9:00 am' }
 }
 
+// RFC 5545 folds long content lines at 75 octets, including the continuation space.
+function foldCalendarLine(line: string) {
+  const encoder = new TextEncoder()
+  let output = ''
+  let length = 0
+  for (const char of line) {
+    const bytes = encoder.encode(char).length
+    if (length + bytes > 75) {
+      output += '\r\n '
+      length = 1
+    }
+    output += char
+    length += bytes
+  }
+  return output
+}
+
 export function downloadIcsReminder({
   title,
   description,
@@ -156,7 +173,8 @@ export function downloadIcsReminder({
     'END:VALARM',
     'END:VEVENT',
     'END:VCALENDAR',
-  ].join('\r\n')
+    '',
+  ].map(foldCalendarLine).join('\r\n')
 
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' })
   const href = URL.createObjectURL(blob)

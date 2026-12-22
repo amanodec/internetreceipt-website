@@ -1,7 +1,9 @@
-// Cloudflare Pages Function: cookie-free, PII-free aggregate event collector.
+import { campaignKeys, isAction, readCampaign } from '../../src/campaign'
+
 // Bind a Workers Analytics Engine dataset named ANALYTICS when enabling VITE_ENABLE_METRICS=1.
 
 type Env = {
+  VITE_ENABLE_METRICS?: string
   ANALYTICS?: {
     writeDataPoint(point: { blobs?: string[]; doubles?: number[]; indexes?: string[] }): void
   }
@@ -21,7 +23,7 @@ const EVENTS = new Set([
   'cws_click',
 ])
 
-const ROUTES = new Set(['/', '/get', '/personality', '/privacy', '/support'])
+const ROUTES = new Set(['/', '/get', '/personality'])
 
 const DEVICES = new Set([
   'ig_ios',
@@ -35,38 +37,42 @@ const DEVICES = new Set([
   'desk_other',
 ])
 
-const CHARACTERS = new Set([
-  'collector',
-  'owl',
-  'rabbit',
-  'regular',
-  'diver',
-  'explorer',
-  'surfer',
-  'minimalist',
-])
+const fields = new Set(['e', 'r', 'd', 's', 'campaign'])
 
-const safeTag = (value: unknown) =>
-  typeof value === 'string' ? value.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32) : ''
-
-export async function onRequestPost(context: { request: Request; env: Env }) {
+export async function onRequestPost({ request, env }: { request: Request; env: Env }) {
+  if (env.VITE_ENABLE_METRICS !== '1') return new Response(null, { status: 404 })
+  if (!env.ANALYTICS) return new Response(null, { status: 503 })
+  const invalid = () => new Response(null, { status: 400 })
+  if (request.headers.get('Origin') !== new URL(request.url).origin) return invalid()
+  if (request.headers.get('Content-Type') !== 'application/json') return invalid()
   try {
-    const body = (await context.request.json()) as Record<string, unknown>
-    const e = typeof body.e === 'string' ? body.e : ''
-    const r = typeof body.r === 'string' ? body.r : ''
-    const d = typeof body.d === 'string' ? body.d : ''
-    if (!EVENTS.has(e) || !ROUTES.has(r) || !DEVICES.has(d)) {
-      return new Response(null, { status: 400 })
+    const body = (await request.json()) as Record<string, unknown>
+    if (Object.keys(body).some(key => !fields.has(key))) return invalid()
+    const { e, r, d, s, campaign } = body
+    if (typeof e !== 'string' || !EVENTS.has(e) ||
+        typeof r !== 'string' || !ROUTES.has(r) ||
+        typeof d !== 'string' || !DEVICES.has(d) ||
+        (s !== undefined && !isAction(s))) return invalid()
+
+    const params = new URLSearchParams()
+    if (campaign !== undefined) {
+      if (!campaign || typeof campaign !== 'object' || Object.keys(campaign).length !== campaignKeys.length) return invalid()
+      for (const key of campaignKeys) {
+        const value = (campaign as Record<string, unknown>)[key]
+        if (typeof value !== 'string') return invalid()
+        params.set(key, value)
+      }
+      if (!readCampaign(params)) return invalid()
     }
-    const g = typeof body.g === 'string' && CHARACTERS.has(body.g) ? body.g : ''
-    const s = safeTag(body.s)
-    context.env.ANALYTICS?.writeDataPoint({
-      blobs: [e, r, d, g, s],
+
+    // Keep the former result column blank so existing action reports still use blob5.
+    env.ANALYTICS.writeDataPoint({
+      blobs: [e, r, d, '', s ?? '', ...campaignKeys.map(key => params.get(key) ?? '')],
       doubles: [1],
       indexes: [e],
     })
     return new Response(null, { status: 204 })
   } catch {
-    return new Response(null, { status: 400 })
+    return invalid()
   }
 }

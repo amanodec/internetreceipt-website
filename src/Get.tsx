@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
+import { entryPoint } from './campaign'
 import { characters, type CharacterId } from './characters'
 import { useDevice } from './device'
 import { Icon } from './Icons'
-import { storeUrl } from './links'
+import { storeUrl, useCampaignLink } from './links'
 import { ManualCopy } from './ManualCopy'
 import { track } from './metrics'
 import { Line } from './Printer'
@@ -11,19 +12,21 @@ import { copyText, downloadIcsReminder, nextReminderSlot, shareNative } from './
 import { rip } from './sound'
 
 function PreInoculation() {
+  const link = useCampaignLink()
   return (
     <div className="inoculation-slip">
       <h3>Before you click install</h3>
       <p>
-        Chrome will say <strong>“Read your browsing history.”</strong> That’s the standard warning
-        for the active-tab API. We never read past history or incognito windows.
+        Chrome may say <strong>“Read your browsing history.”</strong> That’s the standard warning
+        for the <code>tabs</code> permission. We never read past history or incognito windows.
       </p>
       <div className="inoculation-lines">
         <Line name="Tracking on install" value="OFF" />
         <Line name="Starts when you click" value="Start tracking" />
-        <Line name="First personality" value="30m & 3 sites" />
+        <Line name="Weekly minimum" value="3 active days" />
       </div>
-      <a className="text-link" href="/privacy">
+      <p>A daily personality needs at least 30 minutes, 3 websites, 5 visits and a clear pattern.</p>
+      <a className="text-link" href={link('/privacy')}>
         Read the privacy policy <Icon name="diagonal" size={15} />
       </a>
     </div>
@@ -32,36 +35,32 @@ function PreInoculation() {
 
 export default function Get() {
   const device = useDevice()
+  const link = useCampaignLink()
   const [guess, setGuess] = useState<CharacterId | null>(null)
-  const [srcTag, setSrcTag] = useState('direct')
   const [manualUrl, setManualUrl] = useState<string | null>(null)
   const [stamp, setStamp] = useState<'SAVED' | 'COPIED' | null>(null)
   const [calNote, setCalNote] = useState<string | null>(null)
   const [hostOrigin, setHostOrigin] = useState('https://internetreceipt.pages.dev')
-  const [hostLabel, setHostLabel] = useState('internetreceipt.pages.dev')
   const [slotLabel, setSlotLabel] = useState('tonight at 8:00 pm')
 
   useEffect(() => {
     const params = new URLSearchParams(location.search)
     const parsedGuess = parseCharacterId(params.get('guess'))
-    const rawSrc = params.get('src') || 'direct'
     setGuess(parsedGuess)
-    setSrcTag(rawSrc)
     setHostOrigin(location.origin)
-    setHostLabel(location.host || 'internetreceipt.pages.dev')
     setSlotLabel(nextReminderSlot().label)
-    track('page_view', { guess: parsedGuess ?? undefined, source: rawSrc })
+    track('page_view', { source: entryPoint(params) })
   }, [])
 
-  const campaign = guess ? `quiz_${guess}` : srcTag === 'direct' ? 'direct_get' : srcTag
-  const desktopCws = storeUrl('get', device.isDesktopChromium ? 'desktop_chromium' : 'desktop_other', campaign)
-  const mobileCws = storeUrl('get', 'mobile_tertiary', campaign)
+  const desktopCws = link(storeUrl('get', device.isDesktopChromium ? 'desktop_chromium' : 'desktop_other'))
+  const mobileCws = link(storeUrl('get', 'mobile_tertiary'))
+  const laptopUrl = link(
+    guess
+      ? `${hostOrigin}/get?guess=${guess}&src=handoff`
+      : `${hostOrigin}/get?src=handoff`,
+  )
 
-  const laptopUrl = guess
-    ? `${hostOrigin}/get?guess=${guess}&src=handoff`
-    : `${hostOrigin}/get?src=handoff`
-
-  const laptopDisplayUrl = guess ? `${hostLabel}/get?guess=${guess}` : `${hostLabel}/get`
+  const laptopDisplayUrl = laptopUrl.replace(/^https?:\/\//, '')
 
   const shareText = guess
     ? `When you’re at your laptop, install InternetReceipt on Chrome and see if you’re really ${characters[guess].title}:`
@@ -76,7 +75,7 @@ export default function Get() {
     }
     rip(14)
     setStamp('COPIED')
-    track('handoff_copy', { guess: guess ?? undefined, source: medium })
+    track('handoff_copy', { source: medium })
   }
 
   async function handleShare() {
@@ -89,7 +88,7 @@ export default function Get() {
       rip(16)
       setManualUrl(null)
       setStamp('SAVED')
-      track('handoff_share', { guess: guess ?? undefined, source: 'primary_share' })
+      track('handoff_share', { source: 'primary_share' })
     } else if (result === 'unsupported') {
       await handleCopy('share_fallback_copy', laptopUrl)
     }
@@ -101,13 +100,13 @@ export default function Get() {
         ? `Test ${characters[guess].title} on Chrome (InternetReceipt)`
         : 'Install InternetReceipt on Chrome',
       description: guess
-        ? `Open on your laptop to see if 30 minutes of real tabs match ${characters[guess].title}.`
+        ? `Open on your laptop to see if your real tabs match ${characters[guess].title}.`
         : 'Open on your laptop to add InternetReceipt to Chrome. It’s free and private. No account needed.',
       url: laptopUrl,
     })
     rip(10)
     setCalNote(`Reminder downloaded for ${label}.`)
-    track('handoff_calendar', { guess: guess ?? undefined, source: 'ics' })
+    track('handoff_calendar', { source: 'ics' })
   }
 
   const guessChar = guess ? characters[guess] : null
@@ -137,7 +136,7 @@ export default function Get() {
               <a
                 className="button primary get-cta"
                 href={desktopCws}
-                onClick={() => track('cws_click', { guess: guess ?? undefined, source: 'get_desk' })}
+                onClick={() => track('cws_click', { source: 'get_desk' })}
               >
                 <Icon name="chrome" size={22} />
                 Add to Chrome for free
@@ -190,12 +189,12 @@ export default function Get() {
                 className="text-link"
                 href={desktopCws}
                 onClick={() =>
-                  track('cws_click', { guess: guess ?? undefined, source: 'get_desk_other' })
+                  track('cws_click', { source: 'get_desk_other' })
                 }
               >
                 View Chrome Web Store listing <Icon name="diagonal" size={16} />
               </a>
-              <a className="text-link" href="/personality">
+              <a className="text-link" href={link('/personality')}>
                 Take the 15-second quiz <Icon name="diagonal" size={16} />
               </a>
             </div>
@@ -293,7 +292,7 @@ export default function Get() {
               <p className="pickup-hint">
                 {shareIsPrimary
                   ? 'Drop it in Notes, WhatsApp self-chat, AirDrop, or email.'
-                  : `Paste it into your notes or self-chat, or type ${hostLabel}/get in Chrome.`}
+                  : 'Paste the full link into Notes or a message to yourself.'}
               </p>
             )}
             <span className="sr-only" role="status">
@@ -309,7 +308,7 @@ export default function Get() {
         {stamp && (
           <div className="pickup-after" role="status">
             <strong>Got 15 seconds while you’re here?</strong>
-            <a className="text-link" href="/personality">
+            <a className="text-link" href={link('/personality')}>
               Guess your browsing personality <Icon name="diagonal" size={16} />
             </a>
           </div>
@@ -366,9 +365,10 @@ export default function Get() {
         <details className="get-faq">
           <summary>What Chrome will ask when you install</summary>
           <p>
-            Chrome shows a standard <em>“Read your browsing history”</em> warning for the active-tab
+            Chrome shows a standard <em>“Read your browsing history”</em> warning for the <code>tabs</code>
             permission. InternetReceipt never reads past history or incognito windows, and tracking
-            stays off until you click <strong>Start tracking</strong>.
+            stays off until you click <strong>Start tracking</strong>. A personality needs at least
+            30 minutes, 3 websites, 5 visits and a clear pattern. Weekly results also need 3 active days.
           </p>
         </details>
 
@@ -376,7 +376,7 @@ export default function Get() {
           Just browsing?{' '}
           <a
             href={mobileCws}
-            onClick={() => track('cws_click', { guess: guess ?? undefined, source: 'get_mob_cws' })}
+            onClick={() => track('cws_click', { source: 'get_mob_cws' })}
           >
             View Chrome Web Store listing ↗
           </a>

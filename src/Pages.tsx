@@ -1,5 +1,5 @@
 import policy from './policy.html?raw'
-import { chromeStoreUrl } from './links'
+import { chromeStoreUrl, useCampaignLink } from './links'
 
 const contactEmail = 'amansharmaofficial27@gmail.com'
 
@@ -18,10 +18,19 @@ export function Privacy() {
         export diagnostics, or erase all data.
       </p>
       <aside>
-        These details describe the InternetReceipt extension. This website is hosted on Cloudflare
-        Pages. Interactive samples and the personality quiz run locally in your browser with no
-        access to your browsing activity and no cookies or personal identifiers. Optional
-        cookie-free aggregate counts help us measure which links work.
+        <p>
+          <strong>Website analytics.</strong> The extension has no analytics. The website runs the
+          quiz locally and has no access to your browsing history. When enabled, we count website
+          actions by page, broad device type, entry point and approved campaign labels. These events
+          exclude quiz answers, results, browsing history and personal identifiers. We use no
+          attribution cookies, persistent IDs or fingerprinting.
+        </p>
+        <p>
+          Cloudflare processes web requests, including IP addresses and requested URLs. Our
+          analytics dataset does not store IP addresses. Shared links can include a personality
+          and campaign labels. Shared cards can show your answers. Store links carry marketing
+          labels without your quiz result. Google processes store visits and installs separately.
+        </p>
       </aside>
       <section>
         <h2>Privacy questions</h2>
@@ -34,13 +43,18 @@ export function Privacy() {
   )
 }
 
+function StoreLink() {
+  const link = useCampaignLink()
+  return <a href={link(chromeStoreUrl)}>Chrome Web Store</a>
+}
+
 const topics = [
   [
     'Getting started',
     [
       [
         'Where can I install InternetReceipt?',
-        <>InternetReceipt is available for desktop Chrome on the <a href={chromeStoreUrl}>Chrome Web Store</a>. The samples on this site work without an installation.</>,
+        <>InternetReceipt is available for desktop Chrome on the <StoreLink />. The samples on this site work without an installation.</>,
       ],
       [
         'What happens after installation?',
@@ -93,6 +107,7 @@ const topics = [
 ] as const
 
 export function Support() {
+  const link = useCampaignLink()
   return (
     <main id="main" className="document">
       <div className="flex items-center justify-between gap-4">
@@ -124,7 +139,7 @@ export function Support() {
       </section>
       <aside>
         For the full details on storage, permissions and sharing, read our{' '}
-        <a href="/privacy">privacy policy</a>.
+        <a href={link('/privacy')}>privacy policy</a>.
       </aside>
     </main>
   )

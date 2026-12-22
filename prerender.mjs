@@ -91,7 +91,7 @@ for (const [path, title, description] of [...pages, ['/404', 'Page Missing | Int
       '<div id="root"></div>',
       () => `<div id="root">${renderToString(createElement(App, { path }))}</div>`,
     )
-  if (path !== '/' && path !== '/get' && path !== '/personality') {
+  if (path === '/404') {
     html = html.replace(/<script type="module"[^>]*><\/script>/g, '')
   }
   await writeFile('dist' + (path === '/' ? '/index' : path) + '.html', html)

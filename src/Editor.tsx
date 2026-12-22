@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useDevice } from './device'
-import { storeUrl } from './links'
+import { storeUrl, useCampaignLink } from './links'
 import { track } from './metrics'
 import { sharePngFile } from './share'
 import { type Day } from './samples'
@@ -47,6 +47,7 @@ function PrintLayers({ proof, format }: { proof: Proof; format: Format }) {
 
 export default function Editor({ day, torn }: { day: Day; torn: boolean }) {
   const device = useDevice()
+  const link = useCampaignLink()
   const [stock, setStock] = useState<Stock>('Original')
   const [format, setFormat] = useState<Format>('Portrait')
   const [names, setNames] = useState<string[]>([])
@@ -63,7 +64,7 @@ export default function Editor({ day, torn }: { day: Day; torn: boolean }) {
   const preview = result?.content === content ? result : null
   const isIgIos = device.ready && device.isIAB && device.isIOS
   const useDesktopInstall = !device.ready || device.isDesktopChromium
-  const bridgeHref = useDesktopInstall ? storeUrl('website', 'editor_bridge') : '/get?src=editor_bridge'
+  const bridgeHref = link(useDesktopInstall ? storeUrl('website', 'editor_bridge') : '/get?src=editor_bridge')
 
   useEffect(() => {
     let stale = false

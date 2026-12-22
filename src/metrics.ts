@@ -1,4 +1,4 @@
-import type { CharacterId } from './characters'
+import { isAction, readCampaign, type Campaign } from './campaign'
 import { detectDevice, type CoarseDeviceClass } from './device'
 
 export type MetricEvent =
@@ -18,7 +18,7 @@ type Payload = {
   e: MetricEvent
   r: string
   d: CoarseDeviceClass
-  g?: CharacterId
+  campaign?: Campaign
   s?: string
 }
 
@@ -28,39 +28,31 @@ declare global {
   }
 }
 
-const cleanTag = (value?: string) =>
-  value ? value.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32) || undefined : undefined
-
-/**
- * Privacy-conscious aggregate event emission:
- * zero cookies, zero IP storage, zero user/session IDs, strict enum fields.
- * Live network beacons send only when VITE_ENABLE_METRICS=1 is configured.
- */
-export function track(event: MetricEvent, extra?: { guess?: CharacterId; source?: string }) {
+// No answers, predictions, free text, persistent IDs or raw URLs in event bodies.
+export function track(event: MetricEvent, extra?: { source?: string }) {
   if (typeof window === 'undefined') return
+  const route = location.pathname.replace(/\/$/, '') || '/'
+  if (!['/', '/get', '/personality'].includes(route)) return
   const payload: Payload = {
     e: event,
-    r: location.pathname.replace(/\/$/, '') || '/',
+    r: route,
     d: detectDevice().coarseClass,
-    ...(extra?.guess ? { g: extra.guess } : {}),
-    ...(cleanTag(extra?.source) ? { s: cleanTag(extra?.source) } : {}),
+    s: isAction(extra?.source) ? extra.source : undefined,
+    campaign: readCampaign(new URLSearchParams(location.search)),
   }
   const host = location.hostname
   if (host === 'localhost' || host === '127.0.0.1') {
     ;(window.__irEvents ??= []).push(payload)
   }
   if (import.meta.env.VITE_ENABLE_METRICS !== '1') return
-  try {
-    const body = JSON.stringify(payload)
-    if (navigator.sendBeacon?.('/api/e', new Blob([body], { type: 'application/json' }))) return
-    void fetch('/api/e', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body,
-      keepalive: true,
-      credentials: 'omit',
-    }).catch(() => {})
-  } catch {
-    // Measurement never blocks interaction.
-  }
+  void fetch('/api/e', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    keepalive: true,
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+    redirect: 'error',
+    mode: 'same-origin',
+  }).catch(() => {})
 }

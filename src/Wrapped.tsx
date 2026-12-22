@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useDevice } from './device'
 import { Icon } from './Icons'
-import { storeUrl } from './links'
+import { storeUrl, useCampaignLink } from './links'
 import { track } from './metrics'
 import { duration } from './samples'
 
@@ -51,8 +51,9 @@ function WeekInk({ page }: { page: number }) {
 export default function Wrapped() {
   const [page, setPage] = useState(0)
   const device = useDevice()
+  const link = useCampaignLink()
   const useDesktopInstall = !device.ready || device.isDesktopChromium
-  const bridgeHref = useDesktopInstall ? storeUrl('website', 'wrapped_bridge') : '/get?src=wrapped_bridge'
+  const bridgeHref = link(useDesktopInstall ? storeUrl('website', 'wrapped_bridge') : '/get?src=wrapped_bridge')
   function turn(direction: number) {
     setPage((previous) => Math.max(0, previous + direction) % titles.length)
   }

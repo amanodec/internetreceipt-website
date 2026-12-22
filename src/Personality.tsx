@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { characters, type CharacterId } from './characters'
 import { useDevice } from './device'
 import { Icon } from './Icons'
-import { storeUrl } from './links'
+import { storeUrl, useCampaignLink } from './links'
 import { ManualCopy } from './ManualCopy'
 import { track } from './metrics'
 import { formats, renderQuizCard, type Format, type Stock } from './print'
@@ -46,6 +46,7 @@ function CardModal({
   isMobile: boolean
   close: () => void
 }) {
+  const link = useCampaignLink()
   const ref = useRef<HTMLDialogElement>(null)
   const [format, setFormat] = useState<Format>(isMobile ? 'Story' : 'Portrait')
   const [proof, setProof] = useState<{ url: string; alt: string } | null>(null)
@@ -80,7 +81,7 @@ function CardModal({
     }
   }, [id, picks, stock, format, friendId, hostLabel])
 
-  const referralUrl = `${hostOrigin}/personality?from=${id}`
+  const referralUrl = link(`${hostOrigin}/personality?from=${id}`)
   const caption = `I got ${characters[id].title} on the InternetReceipt tab audit (quiz estimate). What are you? ${referralUrl}`
 
   async function handleShareCard() {
@@ -95,11 +96,11 @@ function CardModal({
     if (result === 'shared') {
       rip(14)
       setStatus('Card shared.')
-      track('card_save', { guess: id, source: `share_${format.toLowerCase()}` })
+      track('card_save', { source: `share_${format.toLowerCase()}` })
     } else if (result === 'fallback') {
       setShowHoldHint(true)
       setStatus('Press and hold the image to save it to Photos.')
-      track('card_save', { guess: id, source: `hold_${format.toLowerCase()}` })
+      track('card_save', { source: `hold_${format.toLowerCase()}` })
     }
   }
 
@@ -112,7 +113,7 @@ function CardModal({
       return
     }
     setStatus('Caption and friend link copied.')
-    track('friend_share', { guess: id, source: 'card_caption_copy' })
+    track('friend_share', { source: 'card_caption_copy' })
     window.setTimeout(() => setCopied(false), 2200)
   }
 
@@ -217,7 +218,7 @@ function CardModal({
               onClick={() => {
                 rip(14)
                 setStatus('PNG download started.')
-                track('card_save', { guess: id, source: `dl_${format.toLowerCase()}` })
+                track('card_save', { source: `dl_${format.toLowerCase()}` })
               }}
             >
               <Icon name="download" size={19} />
@@ -258,6 +259,7 @@ function CardModal({
 
 export default function Personality() {
   const device = useDevice()
+  const link = useCampaignLink()
   const [friendId, setFriendId] = useState<CharacterId | null>(null)
   const [picks, setPicks] = useState<number[]>([])
   const [step, setStep] = useState(0)
@@ -281,7 +283,7 @@ export default function Personality() {
     setFriendId(from)
     setHostOrigin(location.origin)
     setHostLabel(location.host || 'internetreceipt.pages.dev')
-    track('page_view', { guess: from ?? undefined, source: from ? 'friend_ref' : 'direct' })
+    track('page_view', { source: from ? 'friend_ref' : 'direct' })
     return () => {
       window.clearTimeout(advanceTimer.current)
       window.clearTimeout(unlockTimer.current)
@@ -344,8 +346,7 @@ export default function Personality() {
     }
 
     // Complete! Run a quick tactile print reveal (instant under reduced motion).
-    const { winner } = scoreQuiz(nextPicks)
-    track('quiz_complete', { guess: winner, source: friendId ? 'from_' + friendId : 'fresh' })
+    track('quiz_complete', { source: friendId ? 'friend_ref' : 'fresh' })
     rip(still ? 8 : 22)
     advanceTimer.current = window.setTimeout(
       () => {
@@ -483,9 +484,9 @@ export default function Personality() {
   const { winner } = scoreQuiz(picks)
   const char = characters[winner]
   const friend = friendId ? characters[friendId] : null
-  const referralUrl = `${hostOrigin}/personality?from=${winner}`
-  const betUrl = `${hostOrigin}/get?guess=${winner}&src=quiz_result`
-  const cwsQuizUrl = storeUrl('personality', 'desktop_result', `quiz_${winner}`)
+  const referralUrl = link(`${hostOrigin}/personality?from=${winner}`)
+  const betUrl = link(`${hostOrigin}/get?guess=${winner}&src=quiz_result`)
+  const cwsQuizUrl = link(storeUrl('personality', 'desktop_result'))
 
   // Brief thermal printing interlude right after Q4.
   if (phase === 'printing') {
@@ -528,7 +529,7 @@ export default function Personality() {
     })
     if (res === 'shared') {
       setManualLink(null)
-      track('friend_share', { guess: winner, source: 'native_share' })
+      track('friend_share', { source: 'native_share' })
       return
     }
     if (res === 'unsupported') {
@@ -536,14 +537,21 @@ export default function Personality() {
       setManualLink(ok ? null : 'friend')
       setFriendCopied(ok)
       if (ok) {
-        track('friend_share', { guess: winner, source: 'copy_link' })
+        track('friend_share', { source: 'copy_link' })
         window.setTimeout(() => setFriendCopied(false), 2400)
       }
     }
   }
 
   async function handleSendBet() {
-    const text = `Test whether I’m actually ${char.title} on Chrome (30 minutes of real tabs):`
+    if (!device.isMobile) {
+      const copied = await copyText(betUrl)
+      setManualLink(copied ? null : 'bet')
+      setBetNote(copied ? 'Copied. Paste the link in Chrome.' : null)
+      if (copied) track('handoff_copy', { source: 'quiz_bet_copy' })
+      return
+    }
+    const text = `Test whether I’m actually ${char.title} on Chrome:`
     const res = await shareNative({
       title: `Are you really ${char.title}?`,
       text,
@@ -553,7 +561,7 @@ export default function Personality() {
       rip(12)
       setManualLink(null)
       setBetNote('Bet sent. Open it when you’re back at your laptop.')
-      track('handoff_share', { guess: winner, source: 'quiz_bet' })
+      track('handoff_share', { source: 'quiz_bet' })
       return
     }
     if (res === 'unsupported') {
@@ -563,7 +571,7 @@ export default function Personality() {
       if (ok) {
         rip(12)
         setBetNote('Copied. Paste it into Notes or self-chat for your laptop.')
-        track('handoff_copy', { guess: winner, source: 'quiz_bet_copy' })
+        track('handoff_copy', { source: 'quiz_bet_copy' })
       }
     }
   }
@@ -647,7 +655,7 @@ export default function Personality() {
               className="button dark get-full"
               onClick={() => {
                 setCardOpen(true)
-                track('card_open', { guess: winner, source: stock.toLowerCase() })
+                track('card_open', { source: stock.toLowerCase() })
               }}
             >
               <Icon name="share" size={19} />
@@ -671,8 +679,9 @@ export default function Personality() {
             <div className="bet-kicker">PROVE IT</div>
             <h2>Think Chrome agrees?</h2>
             <p>
-              You guessed <strong>{char.title}</strong>. See what 30 minutes of real tabs actually
-              print. It’s free, and your data stays in your browser.
+              You guessed <strong>{char.title}</strong>. Compare it with your daily receipt.
+              A personality needs at least 30 minutes, 3 websites, 5 visits and a clear pattern.
+              Your data stays in your browser.
             </p>
 
             {device.ready && device.isDesktopChromium ? (
@@ -680,7 +689,7 @@ export default function Personality() {
                 className="button primary get-full"
                 href={cwsQuizUrl}
                 onClick={() =>
-                  track('cws_click', { guess: winner, source: 'personality_desk_cws' })
+                  track('cws_click', { source: 'personality_desk_cws' })
                 }
               >
                 <Icon name="chrome" size={21} />
@@ -705,7 +714,7 @@ export default function Personality() {
                   <Icon name={device.canNativeShare ? 'share' : 'copy'} size={19} />
                   Send this bet to your laptop
                 </button>
-                <a className="text-link bet-get-link" href={`/get?guess=${winner}&src=quiz_result`}>
+                <a className="text-link bet-get-link" href={betUrl}>
                   Open desktop handoff <Icon name="diagonal" size={15} />
                 </a>
               </>
