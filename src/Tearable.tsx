@@ -1,5 +1,5 @@
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react'
-import { prepareAudio, rip } from './sound'
+import { isMobileAudio, prepareAudio, rip, ripDrag } from './sound'
 
 type Pull = {
   id: number
@@ -9,6 +9,7 @@ type Pull = {
   moved: boolean
   progress: number
   torn: number
+  heardSound: boolean
 }
 
 export function Tearable({ children, onTear }: { children: ReactNode; onTear: () => void }) {
@@ -29,6 +30,7 @@ export function Tearable({ children, onTear }: { children: ReactNode; onTear: ()
       moved: false,
       progress: 0,
       torn: 0,
+      heardSound: false,
     }
     feed.current!.dataset.handled = 'true'
     feed.current!.dataset.state = 'pulling'
@@ -45,7 +47,7 @@ export function Tearable({ children, onTear }: { children: ReactNode; onTear: ()
     // Let the sheet flex backwards without tearing the same edge twice.
     const teeth = Math.floor(p.progress * 25)
     if (p.moved && teeth > p.torn) {
-      rip(teeth - p.torn)
+      if (ripDrag(teeth - p.torn)) p.heardSound = true
       p.torn = teeth
     }
   }
@@ -95,8 +97,10 @@ export function Tearable({ children, onTear }: { children: ReactNode; onTear: ()
             if (!p || p.id !== e.pointerId) return
             pull.current = null
             suppressClick.current = p.moved
-            if (p.progress >= 0.72) tear()
-            else reset()
+            if (p.progress >= 0.72) {
+              if (isMobileAudio() && !p.heardSound) rip()
+              tear()
+            } else reset()
           }}
           onClick={(e) => {
             if (timer.current !== undefined || (suppressClick.current && e.detail !== 0)) return

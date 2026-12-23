@@ -2,6 +2,9 @@ import { createRoot, hydrateRoot } from 'react-dom/client'
 import { entryPoint, readCampaign } from './campaign'
 import { parseCharacterId } from './quiz'
 import { App } from './App'
+import { initMobileAudio } from './sound'
+
+initMobileAudio()
 
 const root = document.getElementById('root')!
 const normalized = location.pathname.replace(/\/$/, '') || '/'
