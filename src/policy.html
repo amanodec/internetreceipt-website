@@ -8,7 +8,7 @@
         <h2>1. What InternetReceipt reads</h2>
         <p>Tracking begins only after you click <strong>Start tracking</strong>. While tracking is active, InternetReceipt checks:</p>
         <ul>
-          <li><strong>Active website group:</strong> The registrable domain (for example, <code>example.com</code>) of the active tab in your focused regular window. Full page URLs, paths, search queries, page titles, and page contents are never saved.</li>
+          <li><strong>Active website:</strong> The normalized hostname (for example, <code>mail.google.com</code> or <code>docs.google.com</code>, keeping meaningful subdomains separate and normalizing conventional <code>www.</code> prefixes) of the active tab in your focused regular window. Local development addresses (<code>localhost</code>, <code>*.localhost</code>, <code>127.0.0.0/8</code>, and <code>[::1]</code>, with port distinctions) are tracked by default and can be turned off in Settings without deleting earlier records. Private LAN addresses, <code>.local</code> mDNS names, browser-internal pages, full URLs, paths, search queries, page titles, and page contents are never saved.</li>
           <li><strong>Tab counts:</strong> Anonymous counts of tab openings and closures in regular windows, without saving addresses.</li>
           <li><strong>Activity and sound indicators:</strong> Device idle or lock state (default 3-minute cutoff) and whether the active tab reports sustained unmuted sound. Audio is never recorded.</li>
         </ul>
@@ -18,7 +18,7 @@
       <section>
         <h2>2. What stays on your device</h2>
         <p>Your per-site time estimates, visit counts, pooled time-of-day totals, tab counts, optional Focus sessions, optional daily reflections or site notes, optional hypothetical hourly rate, and preferences are stored locally in this browser profile.</p>
-        <p>Sensitive records are sealed with AES-GCM encryption using a non-extractable key kept in the same browser profile. Anyone with access to this unlocked profile can open your receipts. Website icons shown in private views come strictly from your browser's local cache (with a letter fallback) and never trigger remote requests.</p>
+        <p>Sensitive records are sealed with AES-GCM encryption using a non-extractable key kept in the same browser profile. Anyone with access to this unlocked profile can open your receipts. Website icons shown in private views come strictly from your browser's local cache (with a monogram or local terminal icon fallback) and never trigger remote requests.</p>
       </section>
 
       <section>
@@ -33,7 +33,7 @@
 
       <section>
         <h2>4. Sharing and exported images</h2>
-        <p>Receipts start with website names hidden (<em>Numbers only</em>). You choose which websites, optional jokes, or characters appear before saving a PNG locally or handing that reviewed image to your browser or OS share sheet. Saved or shared files are controlled by the destination you choose.</p>
+        <p>Receipts start with website names hidden (<em>Numbers only</em>). When you include website names, local development addresses are grouped as <em>Local Development</em> by default, with options to hide them in <em>Other sites</em> or explicitly reveal individual hostnames and ports. You choose which websites, optional jokes, or characters appear before saving a PNG locally or handing that reviewed image to your browser or OS share sheet. Saved or shared files are controlled by the destination you choose.</p>
       </section>
 
       <section>
