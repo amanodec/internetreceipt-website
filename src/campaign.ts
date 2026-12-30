@@ -20,7 +20,7 @@ export function readCampaign(params: URLSearchParams): Campaign | undefined {
 }
 
 const entryPoints = [
-  'home_header', 'home_final', 'home_menu', 'editor_bridge', 'wrapped_bridge',
+  'home_hero', 'home_header', 'home_final', 'home_menu', 'editor_bridge', 'wrapped_bridge',
   'quiz_nav', 'quiz_result', 'handoff',
 ]
 

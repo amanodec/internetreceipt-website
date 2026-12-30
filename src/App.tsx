@@ -142,6 +142,7 @@ function Home({
 }) {
   const day = days[index]
   const link = useCampaignLink()
+  const heroHref = link(useDesktopInstall ? storeUrl('website', 'home_hero') : '/get?src=home_hero')
   const finalHref = link(useDesktopInstall ? storeUrl('website', 'home_final') : '/get?src=home_final')
   return (
     <main id="main">
@@ -162,12 +163,19 @@ function Home({
           </h1>
           <p>A Chrome extension that turns your browsing time into a private daily receipt.</p>
           <div className="actions">
-            <button className="button primary" onClick={advance}>
-              <Icon name="print" size={22} />
+            <a
+              className="button primary"
+              href={heroHref}
+              onClick={() => {
+                if (useDesktopInstall) track('cws_click', { source: 'home_hero' })
+              }}
+            >
+              <Icon name={useDesktopInstall ? 'chrome' : 'laptop'} size={22} />
+              {useDesktopInstall ? 'Add to Chrome' : 'Save for desktop'}
+            </a>
+            <button className="text-link" onClick={advance}>
+              <Icon name="print" size={18} />
               Print another day
-            </button>
-            <button className="text-link" onClick={() => open('editor')}>
-              Try sharing <Icon name="diagonal" size={17} />
             </button>
           </div>
           <div className="promise">
