@@ -9,7 +9,7 @@ await build({
   build: { ssr: 'src/App.tsx', outDir: 'node_modules/.prerender', copyPublicDir: false },
 })
 const { App } = await import('./node_modules/.prerender/App.js')
-const site = process.env.SITE_URL || 'https://internetreceipt.pages.dev'
+const site = process.env.SITE_URL || 'https://internetreceipt.app'
 const template = await readFile('dist/index.html', 'utf8')
 const pages = [
   [

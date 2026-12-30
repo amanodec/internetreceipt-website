@@ -10,7 +10,7 @@ The build pre-renders the homepage, quiz, handoff, privacy, support and 404 page
 
 ## Cloudflare Pages
 
-Connect the separate website repository. Build with `npm run build` from the repository root and publish `dist`. Use Node 24. The public address is `https://internetreceipt.pages.dev/`. Set `SITE_URL` to override it if the domain changes. Leave metrics and third-party script injection disabled until approved. The [marketing setup guide](docs/marketing-setup.md) explains the optional Analytics Engine binding, flag and store reporting.
+Connect the separate website repository. Build with `npm run build` from the repository root and publish `dist`. Use Node 24. The public address is `https://internetreceipt.app/`. Set `SITE_URL` to override it if the domain changes. Leave metrics and third-party script injection disabled until approved. The [marketing setup guide](docs/marketing-setup.md) explains the optional Analytics Engine binding, flag and store reporting.
 
 ### Before publishing
 

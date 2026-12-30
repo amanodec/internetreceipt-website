@@ -175,7 +175,7 @@ export async function renderQuizCard({
   stock,
   format,
   friendId = null,
-  hostLabel = 'internetreceipt.pages.dev',
+  hostLabel = 'internetreceipt.app',
 }: QuizCardOptions) {
   const character = characters[id]
   const art = new Image()

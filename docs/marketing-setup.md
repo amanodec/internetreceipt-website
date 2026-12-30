@@ -6,8 +6,8 @@ Keep website metrics off until the release and measurement setup are approved. N
 
 Use one value each for `utm_source`, `utm_medium` and `utm_campaign`. They must match [the public label list](../src/campaign.ts) exactly. Missing, duplicate, unknown or malformed values discard the entire set. Add new public labels there and rebuild before using them. Never put personal information or per-click identifiers in URLs. Hosting infrastructure receives the initial request before the browser cleans the address.
 
-- Instagram example `https://internetreceipt.pages.dev/personality?utm_source=instagram&utm_medium=organic_social&utm_campaign=night_owl_reel`
-- YouTube example `https://internetreceipt.pages.dev/get?utm_source=youtube&utm_medium=video&utm_campaign=night_owl_short`
+- Instagram example `https://internetreceipt.app/personality?utm_source=instagram&utm_medium=organic_social&utm_campaign=night_owl_reel`
+- YouTube example `https://internetreceipt.app/get?utm_source=youtube&utm_medium=video&utm_campaign=night_owl_short`
 
 ## 2. Configure Cloudflare after approval
 

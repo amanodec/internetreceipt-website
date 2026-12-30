@@ -40,7 +40,7 @@ export default function Get() {
   const [manualUrl, setManualUrl] = useState<string | null>(null)
   const [stamp, setStamp] = useState<'COPIED' | null>(null)
   const [calNote, setCalNote] = useState<string | null>(null)
-  const [hostOrigin, setHostOrigin] = useState('https://internetreceipt.pages.dev')
+  const [hostOrigin, setHostOrigin] = useState('https://internetreceipt.app')
   const [slotLabel, setSlotLabel] = useState('tonight at 8:00 pm')
 
   useEffect(() => {
